@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { Geolocation } from '@capacitor/geolocation';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -540,19 +541,33 @@ function useCoordinates(coords,label) {
 }
 $('#locationBtn').addEventListener('click',requestDeviceLocation);
 $('#qiblaLocation').addEventListener('click',requestDeviceLocation);
-function requestDeviceLocation() {
-  if (!navigator.geolocation) { toast('الموقع الجغرافي غير مدعوم في هذا المتصفح'); return; }
+async function requestDeviceLocation() {
   toast('جارٍ تحديد موقعك…');
-  navigator.geolocation.getCurrentPosition(async position=>{
-    const coords={lat:position.coords.latitude,lon:position.coords.longitude};
+  try {
+    let coords;
+    if (isNative) {
+      let permission = await Geolocation.checkPermissions();
+      if (permission.location !== 'granted' && permission.coarseLocation !== 'granted') {
+        permission = await Geolocation.requestPermissions();
+      }
+      if (permission.location !== 'granted' && permission.coarseLocation !== 'granted') throw new Error('permission');
+      const position = await Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:15000});
+      coords = {lat:position.coords.latitude,lon:position.coords.longitude};
+    } else {
+      if (!navigator.geolocation) throw new Error('unsupported');
+      const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}));
+      coords = {lat:position.coords.latitude,lon:position.coords.longitude};
+    }
     let label='موقعك الحالي';
     try {
       const rev=await fetchJSON('https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ar&lat='+coords.lat+'&lon='+coords.lon,{cache:false});
-      label=rev.address?.city||rev.address?.town||rev.address?.state||label;
+      label=rev.address?.city||rev.address?.town||rev.address?.suburb||rev.address?.state||label;
       $('#cityInput').value=label;
     } catch {}
     useCoordinates(coords,label); refreshQibla(); toast('تم تحديث موقعك ومواقيت الصلاة');
-  },()=>toast('اسمح للتطبيق باستخدام الموقع أو أدخل المدينة يدويًا'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  } catch (error) {
+    toast('تعذر تحديد الموقع. اسمح بالإذن أو أدخل المدينة يدويًا.');
+  }
 }
 function syncSettingsForm() {
   $('#cityInput').value=localStorage.getItem('prayerCity')||'الجزائر العاصمة';
