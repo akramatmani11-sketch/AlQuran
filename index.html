@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#073d35"><meta name="description" content="القرآن الكريم ومواقيت الصلاة، المصحف والأذكار والقبلة والتسبيح">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<title>القرآن الكريم ومواقيت الصلاة</title>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="brand-mark">۞</span><div><strong>القرآن الكريم</strong><small>ومواقيت الصلاة</small></div></div><button id="settingsBtn" class="icon-btn" aria-label="الإعدادات">⚙</button></header>
+<main>
+<section id="home" class="page active">
+<div class="hero"><div class="hero-pattern"></div><div class="hero-content"><p class="eyebrow">نورٌ لقلبك في كل يوم</p><h1>وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</h1><p id="todayDate">أهلاً بك في رحاب القرآن</p><button id="continueBtn" class="light-btn">متابعة القراءة <span>←</span></button></div></div>
+<section class="prayer-card"><div class="section-head"><div><small>مواقيت الصلاة اليوم</small><h2 id="cityLabel">حدد موقعك</h2></div><button id="locationBtn" class="text-btn">تحديد الموقع ⌖</button></div><div id="prayerTimes" class="prayer-grid"><div class="prayer"><small>الفجر</small><b>--:--</b></div><div class="prayer"><small>الشروق</small><b>--:--</b></div><div class="prayer"><small>الظهر</small><b>--:--</b></div><div class="prayer"><small>العصر</small><b>--:--</b></div><div class="prayer"><small>المغرب</small><b>--:--</b></div><div class="prayer"><small>العشاء</small><b>--:--</b></div></div><p id="nextPrayer" class="next-prayer">فعّل الموقع لعرض مواقيت الصلاة</p></section>
+<h2 class="section-title">رفيق يومك</h2><div class="feature-grid"><button data-page="quran" class="feature"><span class="feature-icon">📖</span><b>المصحف الشريف</b><small>اقرأ وتدبّر</small></button><button data-page="adhkar" class="feature"><span class="feature-icon">🌿</span><b>الأذكار</b><small>صباحًا ومساءً</small></button><button data-page="qibla" class="feature"><span class="feature-icon">🧭</span><b>اتجاه القبلة</b><small>اعرف اتجاهك</small></button><button data-page="tasbih" class="feature"><span class="feature-icon">📿</span><b>المسبحة</b><small>اذكر الله</small></button></div>
+<div class="quote"><span>✦</span><p>اللهم اجعل القرآن ربيع قلوبنا، ونور صدورنا، وجلاء أحزاننا.</p></div>
+</section>
+<section id="quran" class="page"><div class="page-heading"><button class="back">←</button><div><small>تلاوة وتدبّر</small><h1>المصحف الشريف</h1></div></div><div class="reader-tools"><select id="surahSelect" aria-label="اختيار السورة"><option value="">جارٍ تحميل السور…</option></select><button id="lastReadBtn" class="text-btn">آخر قراءة</button></div><div id="quranContent" class="quran-content"><div class="loading">يتم تجهيز المصحف…</div></div></section>
+<section id="adhkar" class="page"><div class="page-heading"><button class="back">←</button><div><small>حصن المسلم</small><h1>الأذكار</h1></div></div><div class="tabs"><button class="active" data-adhkar="morning">أذكار الصباح</button><button data-adhkar="evening">أذكار المساء</button></div><div id="adhkarList" class="adhkar-list"></div></section>
+<section id="tasbih" class="page"><div class="page-heading"><button class="back">←</button><div><small>ذكرٌ وطمأنينة</small><h1>المسبحة الإلكترونية</h1></div></div><div class="tasbih-card"><p>سُبْحَانَ اللهِ وَبِحَمْدِهِ</p><div id="count" class="count">0</div><button id="countBtn" class="count-btn" aria-label="سبّح">سبّح</button><button id="resetCount" class="text-btn">إعادة التصفير</button></div></section>
+<section id="qibla" class="page"><div class="page-heading"><button class="back">←</button><div><small>إلى بيت الله الحرام</small><h1>اتجاه القبلة</h1></div></div><div class="qibla-card"><div class="compass"><div class="compass-ring"><span class="north">N</span><div id="needle">▲</div></div></div><h2 id="qiblaDegree">حدد موقعك أولاً</h2><p id="qiblaInfo">نحتاج إلى موقعك لحساب اتجاه القبلة بدقة.</p><button id="qiblaLocation" class="primary-btn">تحديد الموقع</button></div></section>
+<section id="settings" class="page"><div class="page-heading"><button class="back">←</button><div><small>خصص تجربتك</small><h1>الإعدادات</h1></div></div><div class="settings-list"><label>المدينة يدويًا<input id="cityInput" placeholder="مثال: الجزائر العاصمة"></label><label>طريقة حساب الصلاة<select id="methodSelect"><option value="3">رابطة العالم الإسلامي</option><option value="4">أم القرى - مكة</option><option value="2">ISNA</option><option value="5">الهيئة المصرية</option><option value="12">اتحاد فرنسا الإسلامي</option></select></label><button id="saveSettings" class="primary-btn">حفظ الإعدادات</button><p class="note">مواقيت الصلاة تقديرية حسب طريقة الحساب المختارة. التنبيهات الصوتية في الخلفية تحتاج دعمًا أصليًا في Android واختبارًا على الجهاز.</p></div></section>
+</main>
+<nav class="bottom-nav"><button class="active" data-page="home"><span>⌂</span><small>الرئيسية</small></button><button data-page="quran"><span>۞</span><small>القرآن</small></button><button data-page="adhkar"><span>☼</span><small>الأذكار</small></button><button data-page="tasbih"><span>◉</span><small>التسبيح</small></button></nav>
+<div id="toast" class="toast" role="status"></div><script src="app.js"></script>
+</body></html>
