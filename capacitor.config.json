@@ -1,0 +1,12 @@
+{
+  "appId": "dz.alquran.app",
+  "appName": "القرآن الكريم",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#073d35"
+    }
+  }
+}
