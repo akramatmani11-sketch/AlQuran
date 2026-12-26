@@ -607,7 +607,6 @@ async function schedulePrayerNotifications() {
         body:'حيّ على الصلاة، حيّ على الفلاح.',
         schedule:{at,allowWhileIdle:true},
         sound:null,
-        smallIcon:'ic_stat_icon_config_sample',
         extra:{prayer:prayer.key,date:apiDate(date)}
       });
     });
