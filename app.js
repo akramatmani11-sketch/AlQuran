@@ -609,6 +609,17 @@ async function schedulePrayerNotifications() {
   let permission=await LocalNotifications.checkPermissions();
   if (permission.display!=='granted') permission=await LocalNotifications.requestPermissions();
   if (permission.display!=='granted') { toast('لم يتم منح إذن الإشعارات'); $('#adhanToggle').checked=false; localStorage.setItem('adhanEnabled','false'); return; }
+  try {
+    let exactSetting = await LocalNotifications.checkExactNotificationSetting();
+    if (exactSetting.exact_alarm !== 'granted') {
+      exactSetting = await LocalNotifications.changeExactNotificationSetting();
+    }
+    if (exactSetting.exact_alarm !== 'granted') {
+      toast('لم يُفعّل التوقيت الدقيق؛ قد تصل بعض التنبيهات متأخرة.');
+    }
+  } catch {
+    toast('تعذر التحقق من إذن توقيت التنبيهات الدقيقة.');
+  }
   await cancelPrayerNotifications();
   const notifications=[];
   prayerDays.forEach((day,index)=>{
