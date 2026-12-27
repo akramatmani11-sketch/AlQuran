@@ -99,7 +99,7 @@ $('#quranChoice').addEventListener('click', event => { if (event.target === $('#
 $('#changeQuranMode').addEventListener('click', openQuranChoice);
 $('#chooseAudio').addEventListener('click', () => {
   setQuranMode('audio'); closeQuranChoice(); navigate('quran');
-  $('#playSurahBtn').scrollIntoView({behavior:'smooth',block:'center'});
+  $('.audio-panel').scrollIntoView({behavior:'smooth',block:'center'});
 });
 $('#chooseReading').addEventListener('click', () => {
   setQuranMode('reading'); closeQuranChoice(); navigate('quran');
@@ -187,6 +187,8 @@ async function getOfflineFullQuran() {
 async function loadSurah(number) {
   const n = Number(number);
   if (!Number.isInteger(n) || n < 1 || n > 114) return;
+  const playingAudio = $('#quranAudio');
+  if (playingAudio && !playingAudio.paused) playingAudio.pause();
   currentMode = 'surah'; currentSurah = n;
   $('#surahSelect').value = String(n);
   $('#juzSelect').value = '';
@@ -283,7 +285,11 @@ $('#quranContent').addEventListener('click', event => {
   $('#mushafSelectionBar').hidden = false;
 });
 $('#saveSelectedPosition').addEventListener('click', () => { if (selectedMushafAyah) saveLastRead(selectedMushafAyah); });
-$('#saveSelectedBookmark').addEventListener('click', () => { if (selectedMushafAyah) toggleBookmark(selectedMushafAyah); });
+$('#saveSelectedBookmark').addEventListener('click', () => {
+  if (!selectedMushafAyah) return;
+  toggleBookmark(selectedMushafAyah);
+  $('#saveSelectedBookmark').textContent = isBookmarked(selectedMushafAyah.number) ? '★ إزالة العلامة' : '☆ حفظ الآية';
+});
 $('#surahSelect').addEventListener('change', event => loadSurah(event.target.value));
 $('#juzSelect').addEventListener('change', event => { if (event.target.value) loadJuz(event.target.value); });
 $('#prevSurah').addEventListener('click', () => loadSurah(Math.max(1,currentSurah-1)));
@@ -349,6 +355,7 @@ $('#playSurahBtn').addEventListener('click', async () => {
   const url = 'https://cdn.islamic.network/quran/audio-surah/128/' + reciter + '/' + currentSurah + '.mp3';
   const audio = $('#quranAudio');
   if (audio.src === url && !audio.paused) { audio.pause(); return; }
+  if (audio.ended) audio.currentTime = 0;
   if (audio.src !== url) audio.src = url;
   try { await audio.play(); $('#audioStatus').textContent = 'تلاوة السورة بصوت القارئ المختار.'; }
   catch { $('#audioStatus').textContent = 'تعذر تشغيل التلاوة. تحقق من اتصال الإنترنت واضغط تشغيل من مشغل الصوت.'; }
