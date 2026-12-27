@@ -755,7 +755,7 @@ async function schedulePrayerNotifications() {
         title:'حان وقت صلاة ' + prayer.label,
         body:'حيّ على الصلاة، حيّ على الفلاح.',
         schedule:{at,allowWhileIdle:true},
-        sound:null,
+        sound:'adhan_omar_hisham.mp3',
         extra:{prayer:prayer.key,date:apiDate(date)}
       });
     });
