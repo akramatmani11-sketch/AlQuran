@@ -59,3 +59,13 @@
 @keyframes mushafTurnForward{0%{transform:perspective(900px) rotateY(-7deg);opacity:.55}100%{transform:perspective(900px) rotateY(0);opacity:1}}
 @keyframes mushafTurnBack{0%{transform:perspective(900px) rotateY(7deg);opacity:.55}100%{transform:perspective(900px) rotateY(0);opacity:1}}
 .mushaf-toolbar button:last-child{font-size:19px}
+
+/* Larger, clearer Qibla compass with a small black Kaaba marker */
+.compass{width:min(300px,82vw);height:min(300px,82vw);margin:18px auto 25px;padding:12px;background:#e8f0e8;box-shadow:0 10px 26px #173d2917}
+.compass-ring{background:repeating-conic-gradient(#a8c6b2 0 1deg,transparent 1deg 15deg),radial-gradient(circle,#fff 0 58%,#f3f7f1 59% 100%);border:3px solid #a4c3ad}
+.compass-ring:after{width:78%;height:78%;border:2px solid #c1d6c6}
+#needle{font-size:67px;color:#0a5945;transform-origin:center center;z-index:4;transition:transform .25s ease}
+#kaabaMarker{position:absolute;left:50%;top:50%;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;width:28px;height:31px;border-radius:5px;background:#171717;color:#fff;font-size:15px;line-height:1;box-shadow:0 3px 7px #0004;border:2px solid #d2b56e}
+#kaabaMarker small{font:700 7px 'Cairo',sans-serif;color:#fff;margin-top:2px}
+.compass-ring .north{top:10px;color:#174a35;font-weight:900}
+.compass-ring .east{right:11px}.compass-ring .south{bottom:10px}.compass-ring .west{left:11px}
