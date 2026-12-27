@@ -69,3 +69,9 @@
 #kaabaMarker small{font:700 7px 'Cairo',sans-serif;color:#fff;margin-top:2px}
 .compass-ring .north{top:10px;color:#174a35;font-weight:900}
 .compass-ring .east{right:11px}.compass-ring .south{bottom:10px}.compass-ring .west{left:11px}
+
+.offline-quran-banner{display:flex;align-items:center;gap:12px;margin:12px 0 5px;padding:13px 14px;background:#edf5ed;border:1px solid #cfe0d1;border-radius:15px;color:#164b38}
+.offline-quran-check{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#dcefe0;color:#17613f;font-size:20px;font-weight:900}
+.offline-quran-banner b,.offline-quran-banner small{display:block}
+.offline-quran-banner b{font-size:12px;font-weight:800}
+.offline-quran-banner small{font-size:10px;color:#668073;margin-top:3px}
