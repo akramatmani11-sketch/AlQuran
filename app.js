@@ -91,11 +91,11 @@ $('[data-page]').forEach(button => button.addEventListener('click', () => {
 $('#closeQuranChoice').addEventListener('click', () => $('#quranChoice').hidden = true);
 $('#quranChoice').addEventListener('click', event => { if (event.target === $('#quranChoice')) $('#quranChoice').hidden = true; });
 $('#chooseAudio').addEventListener('click', () => {
-  quranDisplayMode = 'audio'; $('#quranChoice').hidden = true; navigate('quran');
+  quranDisplayMode = 'audio'; document.body.classList.add('quran-audio-mode'); $('#quranChoice').hidden = true; navigate('quran');
   $('#playSurahBtn').scrollIntoView({behavior:'smooth',block:'center'});
 });
 $('#chooseReading').addEventListener('click', () => {
-  quranDisplayMode = 'reading'; $('#quranChoice').hidden = true; navigate('quran');
+  quranDisplayMode = 'reading'; document.body.classList.remove('quran-audio-mode'); $('#quranChoice').hidden = true; navigate('quran');
   if (currentAyahs.length) renderAyahs('سُورَةُ ' + getSurahMetadata(currentSurah).name, 'المصحف الشريف', currentAyahs);
 });
 $$('.back').forEach(button => button.addEventListener('click', () => navigate('home')));
