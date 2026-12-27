@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'alquran-shell-v2';
+const SHELL_CACHE = 'alquran-shell-v3';
 const DATA_CACHE = 'alquran-offline-v1';
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './quran-offline.json'];
 
