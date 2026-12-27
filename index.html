@@ -42,21 +42,22 @@
 </section>
 
 <section id="quran" class="page">
-  <div class="page-heading"><button class="back" aria-label="عودة">→</button><div><small>تلاوة وتدبّر</small><h1>المصحف الشريف</h1></div></div>
-  <div class="reader-selects"><label>السورة<select id="surahSelect"><option value="1">جارٍ تحميل السور…</option></select></label><label>الجزء<select id="juzSelect"><option value="">اختر الجزء</option></select></label></div>
+  <div class="page-heading"><button class="back" aria-label="عودة">→</button><div><small>تلاوة وتدبّر</small><h1>القرآن الكريم</h1></div></div>
+  <div class="quran-mode-header"><span id="quranModeLabel">وضع القراءة · المصحف الشريف</span><button id="changeQuranMode" class="text-btn">تغيير الطريقة</button></div>
+  <div class="reader-selects"><label id="surahPickerLabel">السورة<select id="surahSelect"><option value="1">جارٍ تحميل السور…</option></select></label><label id="juzPickerLabel">الجزء<select id="juzSelect"><option value="">اختر الجزء</option></select></label></div>
   <div class="reader-actions">
     <button id="prevSurah" class="soft-btn">السورة السابقة</button><button id="nextSurah" class="soft-btn">السورة التالية</button>
     <button id="lastReadBtn" class="soft-btn">آخر موضع</button>
   </div>
   <div class="reader-tools">
     <button id="fontDown" class="soft-btn" aria-label="تصغير الخط">A−</button><button id="fontUp" class="soft-btn" aria-label="تكبير الخط">A+</button>
-    <select id="reciterSelect" aria-label="القارئ"><option value="ar.alafasy">مشاري العفاسي</option><option value="ar.husary">محمود خليل الحصري</option><option value="ar.minshawi">محمد صديق المنشاوي</option><option value="ar.abdulbasit">عبد الباسط عبد الصمد</option><option value="ar.sudais">عبدالرحمن السديس</option><option value="ar.shuraim">سعود الشريم</option></select>
   </div>
-  <div class="audio-panel"><div class="audio-heading"><span>استمع إلى السورة</span><button id="playSurahBtn" class="primary-btn">▶ تشغيل السورة</button></div><audio id="quranAudio" controls preload="none"></audio><p id="audioStatus" class="small-note">اختر القارئ ثم شغّل السورة. يحتاج الاستماع إلى الإنترنت.</p></div>
+  <div class="audio-panel"><div class="audio-card-intro"><span class="audio-symbol">♫</span><div><b>استمع إلى القرآن الكريم</b><small>اختر السورة والقارئ واستمتع بالتلاوة</small></div></div><label class="reciter-label">القارئ<select id="reciterSelect" aria-label="القارئ"><option value="ar.alafasy">مشاري العفاسي</option><option value="ar.husary">محمود خليل الحصري</option><option value="ar.minshawi">محمد صديق المنشاوي</option><option value="ar.abdulbasit">عبد الباسط عبد الصمد</option><option value="ar.sudais">عبدالرحمن السديس</option><option value="ar.shuraim">سعود الشريم</option></select></label><div class="audio-heading"><span>تلاوة السورة المختارة</span><button id="playSurahBtn" class="primary-btn">▶ تشغيل السورة</button></div><audio id="quranAudio" controls preload="none"></audio><p id="audioStatus" class="small-note">اختر القارئ ثم شغّل السورة. يحتاج الاستماع إلى الإنترنت.</p></div>
   <div class="search-row"><input id="quranSearch" type="search" placeholder="ابحث عن كلمة أو آية…"><select id="searchScope"><option value="all">كل القرآن</option><option value="current">السورة الحالية</option></select><button id="searchBtn" class="primary-btn">بحث</button></div>
   <div id="searchResults" class="search-results" hidden></div>
   <div class="offline-row"><button id="saveSurahOffline" class="soft-btn">حفظ السورة دون اتصال</button><button id="downloadQuran" class="soft-btn">تنزيل المصحف كاملًا</button></div>
   <p class="small-note">تنزيل المصحف الكامل يحتاج اتصالًا ومساحة تخزين. ملفات التلاوة الصوتية تُبث عبر الإنترنت ولا تُنزّل تلقائيًا.</p>
+  <div id="mushafSelectionBar" class="mushaf-selection-bar" hidden><span id="selectedAyahLabel">الآية المحددة</span><button id="saveSelectedPosition" class="soft-btn">حفظ موضع القراءة</button><button id="saveSelectedBookmark" class="soft-btn">☆ حفظ الآية</button></div>
   <div id="quranContent" class="quran-content"><div class="loading">يتم تجهيز المصحف…</div></div>
   <section class="saved-section"><div class="section-heading"><h2>علاماتك المحفوظة</h2><span id="bookmarkCount">0 موضع</span></div><div id="bookmarksList" class="bookmarks-list"><p class="empty-state">لم تحفظ أي آية بعد.</p></div></section>
 </section>
@@ -92,7 +93,7 @@
   <div class="about-card"><h3>حول التطبيق</h3><p>القرآن الكريم ومواقيت الصلاة — تطبيق عربي أولًا، صُمم ليكون رفيقك اليومي في القراءة والذكر.</p><p>نص القرآن من AlQuran Cloud، وحساب المواقيت من AlAdhan. تحقق من توقيت المسجد المحلي عند الحاجة.</p><a href="https://alquran.cloud/api" target="_blank" rel="noreferrer">توثيق مصدر القرآن</a> · <a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noreferrer">توثيق مواقيت الصلاة</a> · <a href="./privacy.html">سياسة الخصوصية</a></div>
 </section>
 </main>
-<div id="quranChoice" class="choice-overlay" hidden role="dialog" aria-modal="true"><div class="choice-card"><button id="closeQuranChoice" class="choice-close">×</button><div class="choice-mark">۞</div><small>اختر طريقة التفاعل مع كتاب الله</small><h2>القرآن الكريم</h2><button id="chooseAudio" class="choice-option"><span class="choice-icon">♫</span><span><b>القرآن مسموع</b><small>استمع إلى تلاوات القرّاء</small></span><span>←</span></button><button id="chooseReading" class="choice-option"><span class="choice-icon">۞</span><span><b>القراءة</b><small>افتح المصحف الشريف للقراءة</small></span><span>←</span></button></div></div><nav class="bottom-nav" aria-label="التنقل الرئيسي"><button class="active" data-page="home"><span>⌂</span><small>الرئيسية</small></button><button data-page="quran"><span>۞</span><small>القرآن</small></button><button data-page="adhkar"><span>☼</span><small>الأذكار</small></button><button data-page="tasbih"><span>◉</span><small>التسبيح</small></button></nav>
+<div id="quranChoice" class="choice-overlay" hidden role="dialog" aria-modal="true"><div class="choice-card"><button id="closeQuranChoice" class="choice-close">×</button><div class="choice-mark">۞</div><small>اختر طريقة التفاعل مع كتاب الله</small><h2>القرآن الكريم</h2><button id="chooseAudio" class="choice-option"><span class="choice-icon">♫</span><span><b>القرآن مسموع</b><small>استمع للسور بصوت القرّاء</small></span><span>←</span></button><button id="chooseReading" class="choice-option"><span class="choice-icon">۞</span><span><b>القراءة</b><small>اقرأ من صفحات مصحف بتصميم أنيق</small></span><span>←</span></button></div></div><nav class="bottom-nav" aria-label="التنقل الرئيسي"><button class="active" data-page="home"><span>⌂</span><small>الرئيسية</small></button><button data-page="quran"><span>۞</span><small>القرآن</small></button><button data-page="adhkar"><span>☼</span><small>الأذكار</small></button><button data-page="tasbih"><span>◉</span><small>التسبيح</small></button></nav>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script type="module" src="./app.js"></script>
 </body></html>
