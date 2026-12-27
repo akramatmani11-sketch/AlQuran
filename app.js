@@ -19,6 +19,7 @@ let prayerDays = [];
 let nextPrayer = null;
 let countdownTimer = null;
 let compassHeading = null;
+let compassListenerActive = false;
 let deferredInstallPrompt = null;
 let toastTimer = null;
 let ayahFontSize = Number(localStorage.getItem('ayahFontSize') || 25);
@@ -764,13 +765,15 @@ function refreshQibla() {
 function renderCompass() {
   const bearing=calculateQibla();
   if(bearing===null) return;
-  const angle=bearing-(compassHeading===null?0:compassHeading);
+  const angle=(bearing-(compassHeading===null?0:compassHeading)+360)%360;
   $('#needle').style.transform='rotate('+angle+'deg)';
+  const marker=$('#kaabaMarker');
+  if(marker) marker.style.transform='translate(-50%,-50%) rotate('+angle+'deg) translateY(-92px) rotate('+(-angle)+'deg)';
 }
 function onDeviceOrientation(event) {
   let heading=null;
   if(typeof event.webkitCompassHeading==='number') heading=event.webkitCompassHeading;
-  else if(typeof event.alpha==='number') heading=(360-event.alpha)%360;
+  else if(typeof event.alpha==='number') { const screenAngle=Number(window.screen?.orientation?.angle ?? window.orientation ?? 0); heading=(360-event.alpha+screenAngle)%360; }
   if(heading!==null) {
     compassHeading=heading;
     $('#compassStatus').textContent='تم تفعيل اتجاه الهاتف. حرّك الهاتف بشكل أفقي بعيدًا عن المعادن.';
@@ -783,9 +786,8 @@ $('#compassBtn').addEventListener('click',async()=>{
       const permission=await DeviceOrientationEvent.requestPermission();
       if(permission!=='granted') throw new Error('permission');
     }
-    window.addEventListener('deviceorientationabsolute',onDeviceOrientation,true);
-    window.addEventListener('deviceorientation',onDeviceOrientation,true);
-    $('#compassStatus').textContent='حرّك الهاتف ببطء لمعايرة البوصلة…';
+    if(!compassListenerActive) { window.addEventListener('deviceorientationabsolute',onDeviceOrientation,true); window.addEventListener('deviceorientation',onDeviceOrientation,true); compassListenerActive=true; }
+    $('#compassStatus').textContent='ننتظر قراءة مستشعر الهاتف…';
   } catch { $('#compassStatus').textContent='لم يسمح الهاتف باستخدام مستشعر الاتجاه. يمكنك الاعتماد على زاوية القبلة من الشمال.'; }
 });
 
