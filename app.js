@@ -78,7 +78,14 @@ async function cachedResponse(url) {
 }
 function navigate(page) {
   $$('.page').forEach(section => section.classList.toggle('active', section.id === page));
-  $function setQuranMode(mode) {
+  $$('[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (page === 'quran' && !surahList.length) loadSurahs();
+  if (page === 'adhkar') renderAdhkar(activeDhikrType);
+  if (page === 'qibla') refreshQibla();
+  if (page === 'settings') syncSettingsForm();
+}
+function setQuranMode(mode) {
   quranDisplayMode = mode === 'audio' ? 'audio' : 'reading';
   $('#quran').classList.toggle('audio-mode', quranDisplayMode === 'audio');
   $('#quranModeLabel').textContent = quranDisplayMode === 'audio' ? 'وضع الاستماع · القرآن المسموع' : 'وضع القراءة · المصحف الشريف';
@@ -90,7 +97,7 @@ function navigate(page) {
 }
 function openQuranChoice() { $('#quranChoice').hidden = false; }
 function closeQuranChoice() { $('#quranChoice').hidden = true; }
-$('[data-page]').forEach(button => button.addEventListener('click', () => {
+$$('[data-page]').forEach(button => button.addEventListener('click', () => {
   if (button.dataset.page === 'quran') { openQuranChoice(); return; }
   navigate(button.dataset.page);
 }));
