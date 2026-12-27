@@ -26,6 +26,7 @@ let ayahFontSize = Number(localStorage.getItem('ayahFontSize') || 25);
 let activeDhikrType = 'morning';
 let quranDisplayMode = 'reading';
 let selectedMushafAyah = null;
+let bundledQuran = null;
 let mushafPageIndex = 0;
 
 function toast(message) {
@@ -157,12 +158,44 @@ $('#continueBtn').addEventListener('click', async () => {
   }
 });
 
+async function loadBundledQuran() {
+  if (bundledQuran) return bundledQuran;
+  const response = await fetch('./quran-offline.json', { cache: 'force-cache' });
+  if (!response.ok) throw new Error('تعذر فتح ملف المصحف المضمّن');
+  const payload = await response.json();
+  const verseCount = (payload.surahs || []).reduce((total, surah) => total + (surah.ayahs || []).length, 0);
+  if (payload.surahs?.length !== 114 || verseCount !== 6236) {
+    throw new Error('ملف المصحف غير مكتمل');
+  }
+  bundledQuran = payload;
+  return bundledQuran;
+}
+function localSurahMetadata(surah) {
+  return {
+    number: surah.n,
+    name: surah.name,
+    englishName: surah.en,
+    englishNameTranslation: surah.translation,
+    revelationType: surah.place,
+    numberOfAyahs: surah.count
+  };
+}
+function localAyah(surah, ayah) {
+  return {
+    number: ayah.g,
+    numberInSurah: ayah.n,
+    text: ayah.t,
+    juz: ayah.j,
+    page: ayah.p,
+    sajda: ayah.s,
+    surah: localSurahMetadata(surah)
+  };
+}
 async function loadSurahs() {
-  $('#quranContent').innerHTML = '<div class="loading">جارٍ تحميل فهرس السور…</div>';
+  $('#quranContent').innerHTML = '<div class="loading">جارٍ فتح المصحف المحفوظ داخل التطبيق…</div>';
   try {
-    const result = await fetchJSON(API_QURAN + '/surah');
-    if (result.code !== 200) throw new Error('تعذر تحميل الفهرس');
-    surahList = result.data;
+    await loadBundledQuran();
+    surahList = bundledQuran.surahs.map(localSurahMetadata);
     $('#surahSelect').innerHTML = '';
     surahList.forEach(s => {
       const option = document.createElement('option');
@@ -179,9 +212,10 @@ async function loadSurahs() {
     const last = getLastRead();
     await loadSurah(last?.surahNumber || 1);
     renderBookmarks();
+    $('#offlineQuranStatus').textContent = 'المصحف كاملًا محفوظ داخل التطبيق — 114 سورة و6,236 آية.';
   } catch (error) {
-    $('#quranContent').innerHTML = '<div class="loading">تعذر تحميل فهرس القرآن. تحقق من اتصال الإنترنت ثم أعد المحاولة.</div>';
-    toast('تعذر الاتصال بمصدر المصحف');
+    $('#quranContent').innerHTML = '<div class="loading">تعذر فتح ملف المصحف المضمّن. أعد تثبيت نسخة التطبيق الكاملة.</div>';
+    toast('تعذر فتح المصحف المحفوظ داخل التطبيق');
   }
 }
 
@@ -201,39 +235,38 @@ async function loadSurah(number) {
   currentMode = 'surah'; currentSurah = n;
   $('#surahSelect').value = String(n);
   $('#juzSelect').value = '';
-  $('#quranContent').innerHTML = '<div class="loading">جارٍ تجهيز آيات السورة…</div>';
+  $('#quranContent').innerHTML = '<div class="loading">جارٍ تجهيز صفحات المصحف…</div>';
   try {
-    let surah = null;
-    const full = await getOfflineFullQuran();
-    if (full?.data?.surahs?.length) surah = full.data.surahs.find(item => item.number === n);
-    if (!surah) {
-      const result = await fetchJSON(API_QURAN + '/surah/' + n + '/quran-uthmani');
-      if (result.code !== 200) throw new Error('تعذر تحميل السورة');
-      surah = result.data;
-    }
-    const metadata = { number:surah.number, name:surah.name, englishName:surah.englishName, numberOfAyahs:surah.numberOfAyahs };
-    currentAyahs = (surah.ayahs || []).map(a => ({ ...a, surah: metadata }));
-    renderAyahs('سُورَةُ ' + (surah.name || metadata.name), surah.englishNameTranslation || (surah.revelationType === 'Meccan' ? 'مكية' : 'مدنية'), currentAyahs);
+    await loadBundledQuran();
+    const surah = bundledQuran.surahs.find(item => item.n === n);
+    if (!surah) throw new Error('السورة غير موجودة في المصحف المضمّن');
+    const metadata = localSurahMetadata(surah);
+    currentAyahs = surah.ayahs.map(ayah => localAyah(surah, ayah));
+    renderAyahs('سُورَةُ ' + metadata.name, metadata.englishNameTranslation || (metadata.revelationType === 'Meccan' ? 'مكية' : 'مدنية'), currentAyahs);
   } catch (error) {
-    $('#quranContent').innerHTML = '<div class="loading">لم نتمكن من تحميل السورة. إن كنت دون إنترنت، نزّلها مسبقًا من زر الحفظ.</div>';
+    $('#quranContent').innerHTML = '<div class="loading">تعذر فتح السورة من المصحف المحفوظ داخل التطبيق.</div>';
   }
 }
+
 async function loadJuz(number) {
   const n = Number(number);
   if (!Number.isInteger(n) || n < 1 || n > 30) return;
   currentMode = 'juz'; currentJuz = n;
   $('#surahSelect').value = '';
   $('#juzSelect').value = String(n);
-  $('#quranContent').innerHTML = '<div class="loading">جارٍ تحميل الجزء…</div>';
+  $('#quranContent').innerHTML = '<div class="loading">جارٍ تجهيز الجزء من المصحف المحفوظ…</div>';
   try {
-    const result = await fetchJSON(API_QURAN + '/juz/' + n + '/quran-uthmani');
-    if (result.code !== 200) throw new Error('تعذر تحميل الجزء');
-    currentAyahs = (result.data.ayahs || []).map(a => a);
-    renderAyahs('الجزء ' + n, 'من القرآن الكريم', currentAyahs);
+    await loadBundledQuran();
+    currentAyahs = bundledQuran.surahs.flatMap(surah => surah.ayahs
+      .filter(ayah => ayah.j === n)
+      .map(ayah => localAyah(surah, ayah)));
+    if (!currentAyahs.length) throw new Error('الجزء غير موجود');
+    renderAyahs('الجزء ' + n, 'من المصحف الشريف', currentAyahs);
   } catch {
-    $('#quranContent').innerHTML = '<div class="loading">تعذر تحميل الجزء. تحقق من الاتصال أو نزّل المصحف الكامل.</div>';
+    $('#quranContent').innerHTML = '<div class="loading">تعذر فتح الجزء من المصحف المحفوظ داخل التطبيق.</div>';
   }
 }
+
 function renderAyahs(title, subtitle, ayahs) {
   const root = $('#quranContent');
   root.innerHTML = '';
@@ -425,11 +458,7 @@ async function saveOffline(url, label) {
     toast('تعذر التنزيل. تحقق من الإنترنت ومساحة الجهاز.');
   } finally { if (button) button.disabled = false; }
 }
-$('#saveSurahOffline').addEventListener('click', () => saveOffline(API_QURAN + '/surah/' + currentSurah + '/quran-uthmani','السورة'));
-$('#downloadQuran').addEventListener('click', async () => {
-  const ok = window.confirm('تنزيل نص القرآن كاملًا للاستخدام دون اتصال؟ قد يستهلك عدة ميغابايت من البيانات ومساحة التخزين.');
-  if (ok) await saveOffline(FULL_QURAN_URL,'المصحف الكامل');
-});
+// The complete Quran is bundled with the app; no manual download is needed.
 
 function normalizeArabic(value) {
   return (value || '').toLowerCase()
@@ -449,9 +478,10 @@ async function runQuranSearch() {
     if ($('#searchScope').value === 'current') {
       matches = currentAyahs.filter(a => normalizeArabic(a.text).includes(normalizeArabic(query))).map(a => ({...a,surah:a.surah || getSurahMetadata(currentSurah)}));
     } else {
-      const result = await fetchJSON(API_QURAN + '/search/' + encodeURIComponent(query) + '/all/quran-uthmani', {cache:false});
-      if (result.code !== 200) throw new Error('Search failed');
-      matches = result.data.matches || [];
+      await loadBundledQuran();
+      matches = bundledQuran.surahs.flatMap(surah => surah.ayahs
+        .map(ayah => localAyah(surah, ayah)))
+        .filter(ayah => normalizeArabic(ayah.text).includes(normalizeArabic(query)));
     }
     panel.innerHTML = '';
     if (!matches.length) { panel.append(htmlNode('p','empty-state','لم نعثر على نتائج مطابقة.')); return; }
