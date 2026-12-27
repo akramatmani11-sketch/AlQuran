@@ -733,6 +733,9 @@ async function schedulePrayerNotifications() {
   if (permission.display!=='granted') permission=await LocalNotifications.requestPermissions();
   if (permission.display!=='granted') { toast('لم يتم منح إذن الإشعارات'); $('#adhanToggle').checked=false; localStorage.setItem('adhanEnabled','false'); return; }
   try {
+    await LocalNotifications.createChannel({id:'adhan-channel-v1',name:'أذان الصلاة',description:'تشغيل ملف الأذان عند دخول وقت الصلاة',sound:'adhan_omar_hisham.mp3',importance:5});
+  } catch (error) { console.warn('تعذر إنشاء قناة صوت الأذان',error); }
+  try {
     let exactSetting = await LocalNotifications.checkExactNotificationSetting();
     if (exactSetting.exact_alarm !== 'granted') {
       exactSetting = await LocalNotifications.changeExactNotificationSetting();
@@ -756,6 +759,7 @@ async function schedulePrayerNotifications() {
         body:'حيّ على الصلاة، حيّ على الفلاح.',
         schedule:{at,allowWhileIdle:true},
         sound:'adhan_omar_hisham.mp3',
+        channelId:'adhan-channel-v1',
         extra:{prayer:prayer.key,date:apiDate(date)}
       });
     });
