@@ -36,6 +36,11 @@ jobs:
           java-version: '21'
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
+      - name: Verify custom launcher image and adhan audio exist
+        run: |
+          test -s a_highly_polished_colorful_islamic_app_style_illu.png || { echo 'Missing Android launcher icon PNG'; exit 1; }
+          test -s public/adhan_omar_hisham.mp3 || { echo 'Missing bundled adhan MP3'; exit 1; }
+          file public/adhan_omar_hisham.mp3
       - name: Install dependencies
         run: npm install
       - name: Build web assets
