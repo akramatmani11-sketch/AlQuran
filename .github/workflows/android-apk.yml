@@ -41,6 +41,10 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
+      - name: Bundle custom adhan notification sound
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          cp public/adhan_omar_hisham.mp3 android/app/src/main/res/raw/adhan_omar_hisham.mp3
       - name: Add exact alarm permission
         run: node scripts/patch-android-manifest.mjs
       - name: Sync Capacitor
