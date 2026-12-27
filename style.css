@@ -46,3 +46,16 @@
 .mushaf-selection-bar span{font-size:10px;color:var(--green);font-weight:800}
 .mushaf-selection-bar button{font-size:10px}
 @media(max-width:410px){.mushaf-page{padding:14px 11px;min-height:450px}.mushaf-text{font-size:var(--ayah-font,23px);line-height:2.3}.mushaf-selection-bar{top:68px}}
+
+/* Real-page mushaf reader controls and tactile page-turn motion */
+.mushaf-toolbar{display:flex;align-items:center;justify-content:center;gap:10px;background:#f8f4e6;border:1px solid #d9c69b;border-radius:15px;padding:8px;margin:10px 0;color:#725e37}
+.mushaf-toolbar button{display:grid;place-items:center;width:38px;height:36px;border:1px solid #dfd0ad;background:#fffdf6;border-radius:10px;color:#735f39;font-size:24px;line-height:1}
+.mushaf-toolbar button:disabled{opacity:.35}
+.mushaf-toolbar span{font-family:'Cairo',sans-serif;font-size:11px;font-weight:800;min-width:80px;text-align:center}
+#quran.audio-mode .mushaf-toolbar{display:none}
+.mushaf-page{transform-origin:50% 50%;backface-visibility:hidden}
+.mushaf-page.page-turn-forward{animation:mushafTurnForward .38s ease both}
+.mushaf-page.page-turn-back{animation:mushafTurnBack .38s ease both}
+@keyframes mushafTurnForward{0%{transform:perspective(900px) rotateY(-7deg);opacity:.55}100%{transform:perspective(900px) rotateY(0);opacity:1}}
+@keyframes mushafTurnBack{0%{transform:perspective(900px) rotateY(7deg);opacity:.55}100%{transform:perspective(900px) rotateY(0);opacity:1}}
+.mushaf-toolbar button:last-child{font-size:19px}
