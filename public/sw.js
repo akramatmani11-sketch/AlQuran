@@ -1,6 +1,6 @@
-const SHELL_CACHE = 'alquran-shell-v3';
+const SHELL_CACHE = 'alquran-shell-v4';
 const DATA_CACHE = 'alquran-offline-v1';
-const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './quran-offline.json'];
+const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './quran-offline.json', './adhan_omar_hisham.mp3'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
