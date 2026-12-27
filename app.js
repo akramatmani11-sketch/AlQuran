@@ -23,6 +23,7 @@ let deferredInstallPrompt = null;
 let toastTimer = null;
 let ayahFontSize = Number(localStorage.getItem('ayahFontSize') || 25);
 let activeDhikrType = 'morning';
+let quranDisplayMode = 'reading';
 
 function toast(message) {
   const node = $('#toast');
@@ -83,7 +84,20 @@ function navigate(page) {
   if (page === 'qibla') refreshQibla();
   if (page === 'settings') syncSettingsForm();
 }
-$$('[data-page]').forEach(button => button.addEventListener('click', () => navigate(button.dataset.page)));
+$('[data-page]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.page === 'quran') { $('#quranChoice').hidden = false; return; }
+  navigate(button.dataset.page);
+}));
+$('#closeQuranChoice').addEventListener('click', () => $('#quranChoice').hidden = true);
+$('#quranChoice').addEventListener('click', event => { if (event.target === $('#quranChoice')) $('#quranChoice').hidden = true; });
+$('#chooseAudio').addEventListener('click', () => {
+  quranDisplayMode = 'audio'; $('#quranChoice').hidden = true; navigate('quran');
+  $('#playSurahBtn').scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('#chooseReading').addEventListener('click', () => {
+  quranDisplayMode = 'reading'; $('#quranChoice').hidden = true; navigate('quran');
+  if (currentAyahs.length) renderAyahs('سُورَةُ ' + getSurahMetadata(currentSurah).name, 'المصحف الشريف', currentAyahs);
+});
 $$('.back').forEach(button => button.addEventListener('click', () => navigate('home')));
 $('#settingsBtn').addEventListener('click', () => navigate('settings'));
 
@@ -204,34 +218,40 @@ async function loadJuz(number) {
   }
 }
 function renderAyahs(title, subtitle, ayahs) {
-  const root = $('#quranContent');
-  root.innerHTML = '';
-  const heading = htmlNode('div','surah-title');
-  heading.append(htmlNode('div','',title), htmlNode('small','',subtitle + ' · ' + ayahs.length + ' آية'));
-  root.append(heading);
-  const list = htmlNode('div','ayah-list');
-  ayahs.forEach(ayah => {
-    const card = htmlNode('article','ayah-card');
-    card.id = 'ayah-' + ayah.number;
-    const surahName = ayah.surah?.name || getSurahMetadata(currentSurah).name;
-    const surahNo = ayah.surah?.number || currentSurah;
-    const meta = htmlNode('div','ayah-meta');
-    meta.append(htmlNode('span','ayah-number','آية ' + ayah.numberInSurah));
-    meta.append(htmlNode('span','', 'سورة ' + surahName + ' · الجزء ' + (ayah.juz || '—')));
-    const text = htmlNode('p','ayah-text',ayah.text);
-    text.style.setProperty('--ayah-font', ayahFontSize + 'px');
-    const actions = htmlNode('div','ayah-actions');
-    const bookmark = htmlNode('button','', isBookmarked(ayah.number) ? '★ محفوظة' : '☆ حفظ الآية');
-    bookmark.type='button'; bookmark.dataset.action='bookmark'; bookmark.dataset.number=ayah.number;
-    const read = htmlNode('button','','حفظ موضع القراءة');
-    read.type='button'; read.dataset.action='read'; read.dataset.number=ayah.number;
-    actions.append(bookmark,read);
-    card.append(meta,text,actions);
-    list.append(card);
-  });
-  root.append(list);
-  $('#quranContent').style.setProperty('--ayah-font', ayahFontSize + 'px');
-  renderBookmarks();
+  const root = $('#quranContent'); root.innerHTML = '';
+  if (quranDisplayMode === 'reading') {
+    const pages = Math.ceil(ayahs.length / 15);
+    for (let p = 0; p < pages; p++) {
+      const page = htmlNode('article','mushaf-page');
+      page.append(htmlNode('div','mushaf-ornament','۞'));
+      const head = htmlNode('div','mushaf-heading');
+      head.append(htmlNode('span','',title),htmlNode('span','','صفحة ' + (p+1)));
+      const text = htmlNode('div','mushaf-text');
+      ayahs.slice(p*15,(p+1)*15).forEach(ayah => {
+        const span = htmlNode('span','mushaf-ayah',ayah.text + ' ');
+        span.id = 'ayah-' + ayah.number;
+        span.append(htmlNode('span','mushaf-marker','۞ ' + ayah.numberInSurah + ' ۞'));
+        text.append(span);
+      });
+      page.append(head,text,htmlNode('div','mushaf-footer','المصحف الشريف · ' + (p+1) + ' / ' + pages));
+      root.append(page);
+    }
+  } else {
+    const heading = htmlNode('div','surah-title');
+    heading.append(htmlNode('div','',title),htmlNode('small','',subtitle + ' · ' + ayahs.length + ' آية'));
+    root.append(heading); const list = htmlNode('div','ayah-list');
+    ayahs.forEach(ayah => {
+      const card = htmlNode('article','ayah-card'); card.id = 'ayah-' + ayah.number;
+      const meta = htmlNode('div','ayah-meta');
+      meta.append(htmlNode('span','ayah-number','آية ' + ayah.numberInSurah),htmlNode('span','','سورة ' + (ayah.surah?.name || getSurahMetadata(currentSurah).name) + ' · الجزء ' + (ayah.juz || '—')));
+      const text = htmlNode('p','ayah-text',ayah.text); text.style.setProperty('--ayah-font',ayahFontSize+'px');
+      const actions = htmlNode('div','ayah-actions');
+      const bookmark = htmlNode('button','',isBookmarked(ayah.number)?'★ محفوظة':'☆ حفظ الآية'); bookmark.dataset.action='bookmark'; bookmark.dataset.number=ayah.number;
+      const read = htmlNode('button','','حفظ موضع القراءة'); read.dataset.action='read'; read.dataset.number=ayah.number;
+      actions.append(bookmark,read); card.append(meta,text,actions); list.append(card);
+    }); root.append(list);
+  }
+  root.style.setProperty('--ayah-font',ayahFontSize+'px'); renderBookmarks();
 }
 $('#quranContent').addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
