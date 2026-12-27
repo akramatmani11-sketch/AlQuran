@@ -25,6 +25,7 @@ let ayahFontSize = Number(localStorage.getItem('ayahFontSize') || 25);
 let activeDhikrType = 'morning';
 let quranDisplayMode = 'reading';
 let selectedMushafAyah = null;
+let mushafPageIndex = 0;
 
 function toast(message) {
   const node = $('#toast');
@@ -247,6 +248,7 @@ function renderAyahs(title, subtitle, ayahs) {
       groups.push({ pageNo, items:[ayah] });
     }
   });
+  mushafPageIndex = 0;
   groups.forEach(group => {
     const page = htmlNode('article','mushaf-page');
     page.append(htmlNode('div','mushaf-ornament','۞'));
@@ -269,9 +271,40 @@ function renderAyahs(title, subtitle, ayahs) {
     page.append(heading,text,htmlNode('div','mushaf-footer','المصحف الشريف'));
     root.append(page);
   });
+  showMushafPage(0, false);
   root.style.setProperty('--ayah-font',ayahFontSize+'px');
   renderBookmarks();
 }
+function showMushafPage(index, animate = true) {
+  const pages = $('#quranContent .mushaf-page');
+  if (!pages.length) return;
+  mushafPageIndex = Math.max(0, Math.min(index, pages.length - 1));
+  pages.forEach((page, i) => {
+    page.hidden = i !== mushafPageIndex;
+    page.classList.remove('page-turn-forward','page-turn-back');
+    if (animate && i === mushafPageIndex) {
+      page.classList.add(index > mushafPageIndex ? 'page-turn-forward' : 'page-turn-back');
+      page.classList.add('page-turn-forward');
+    }
+  });
+  $('#mushafPageCounter').textContent = 'صفحة ' + (mushafPageIndex + 1) + ' / ' + pages.length;
+  $('#mushafPrevPage').disabled = mushafPageIndex === 0;
+  $('#mushafNextPage').disabled = mushafPageIndex === pages.length - 1;
+  $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#mushafPrevPage').addEventListener('click', () => {
+  if (mushafPageIndex > 0) { const next = mushafPageIndex - 1; showMushafPage(next); }
+});
+$('#mushafNextPage').addEventListener('click', () => {
+  const next = mushafPageIndex + 1; if (next < $('#quranContent .mushaf-page').length) showMushafPage(next);
+});
+$('#mushafSearchToggle').addEventListener('click', () => {
+  const row = $('.search-row'); row.hidden = !row.hidden;
+  if (!row.hidden) $('#quranSearch').focus();
+});
+$('#mushafBookmarkToggle').addEventListener('click', () => {
+  $('.saved-section').scrollIntoView({behavior:'smooth',block:'start'});
+});
 $('#quranContent').addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
   if (button) {
