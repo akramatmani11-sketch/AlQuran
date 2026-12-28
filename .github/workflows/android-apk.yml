@@ -18,7 +18,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -55,6 +55,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y imagemagick
           ICON="assets/icon.png"
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${spec%%:*}"
             size="${spec##*:}"
@@ -83,3 +84,9 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish direct download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk AlQuran.apk
+          gh release create "apk-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" AlQuran.apk --target "$GITHUB_SHA" --title "AlQuran APK $GITHUB_RUN_NUMBER" --notes "Test build"
