@@ -212,3 +212,24 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .mushaf-fallback-text{line-height:2.2;text-align:center;color:#182e24;padding:12px;background:#fffaf0}
 .mushaf-fallback-text p{margin:8px 0}
 @media(max-width:410px){.mushaf-image-page{padding:8px 6px;border-width:6px}.mushaf-image-header{font-size:10px}.mushaf-scan{max-height:calc(100dvh - 165px)}}
+
+
+/* Immersive scanned-page reader: page fills the phone screen; tap the page to reveal compact top controls. */
+body:has(#quran.mushaf-fullscreen.active){padding:0;overflow:hidden}
+body:has(#quran.mushaf-fullscreen.active) .topbar,body:has(#quran.mushaf-fullscreen.active) .bottom-nav{display:none!important}
+body:has(#quran.mushaf-fullscreen.active) main{max-width:none;margin:0;padding:0}
+#quran.mushaf-fullscreen.active{position:fixed;inset:0;z-index:100;display:block!important;width:100vw;height:100dvh;margin:0;padding:0;overflow:hidden;background:#f7efd9}
+#quran.mushaf-fullscreen.active > .mushaf-toolbar{position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);z-index:130;margin:8px 0 0;padding:7px 9px;width:max-content;max-width:calc(100vw - 18px);border-radius:14px;background:#f7efd9ed;box-shadow:0 5px 20px #24241425;backdrop-filter:blur(12px);transition:opacity .2s,transform .2s}
+#quran.mushaf-fullscreen.active > .mushaf-toolbar.mushaf-controls-hidden{opacity:0;pointer-events:none;transform:translate(-50%,-16px)}
+#quran.mushaf-fullscreen.active > .mushaf-toolbar button{width:34px;height:34px;font-size:20px}
+#quran.mushaf-fullscreen.active > .mushaf-toolbar span{min-width:62px;font-size:11px}
+#quran.mushaf-fullscreen.active > .mushaf-index-panel:not([hidden]){position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:10px;right:10px;z-index:125;margin:0;padding:12px;background:#f7efd9f2;box-shadow:0 8px 25px #24241425}
+#quran.mushaf-fullscreen.active > .search-row:not([hidden]),#quran.mushaf-fullscreen.active > #searchResults:not([hidden]){position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:10px;right:10px;z-index:125;margin:0;padding:10px;background:#f7efd9f2;border-radius:14px;box-shadow:0 8px 25px #24241425}
+#quran.mushaf-fullscreen.active > #quranContent{position:absolute;inset:0;width:100vw;height:100dvh;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+#quran.mushaf-fullscreen.active .mushaf-image-page{position:absolute;inset:0;width:100%;height:100dvh;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#f7efd9;display:block;overflow:hidden}
+#quran.mushaf-fullscreen.active .mushaf-image-header,#quran.mushaf-fullscreen.active .mushaf-image-footer{display:none}
+#quran.mushaf-fullscreen.active .mushaf-scan-frame{position:absolute;inset:0;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;background:#f7efd9;overflow:hidden}
+#quran.mushaf-fullscreen.active .mushaf-scan{width:100%;height:100%;max-height:none;object-fit:contain;object-position:center center;background:#f7efd9}
+#quran.mushaf-fullscreen.active .mushaf-scan-zoom{overflow:hidden;max-height:none}
+#quran.mushaf-fullscreen.active .mushaf-scan-zoom .mushaf-scan{max-height:none;margin:0}
+#quran.mushaf-fullscreen.active .mushaf-fallback-text{height:100%;overflow:auto;padding:24px 18px;line-height:2.3}
