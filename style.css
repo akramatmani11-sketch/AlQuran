@@ -195,3 +195,15 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 @keyframes mushafPaperBack{0%{transform:rotateY(13deg) translateX(-12px);filter:brightness(.92);box-shadow:18px 5px 30px #33271920}45%{transform:rotateY(-4deg) translateX(3px);filter:brightness(1.04)}100%{transform:rotateY(0) translateX(0);filter:brightness(1);box-shadow:0 3px 0 #b6a27d,0 11px 26px #2b241512}}
 @media(max-width:410px){.mushaf-page{min-height:clamp(470px,74vh,680px);padding:17px 12px 13px;border-width:7px}.mushaf-text{line-height:2.15;padding:5px 1px}}
 @media(prefers-reduced-motion:reduce){.mushaf-page.page-turn-forward,.mushaf-page.page-turn-back{animation:none}}
+
+/* Exact scanned Madinah Mushaf pages (15-line print layout) */
+.mushaf-image-page{display:flex;flex-direction:column;gap:10px;padding:12px 10px 14px;background:#f7efd9;border:8px double #b59a61;border-radius:4px;box-shadow:0 4px 0 #b6a27d,0 12px 28px #2b24151a;min-height:0;overflow:visible}
+.mushaf-image-header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid #cdb98e;border-radius:20px;background:linear-gradient(90deg,#f4e7ca,#fffaf0,#f4e7ca);color:#806638;font-size:12px;font-weight:700}
+.mushaf-scan-frame{position:relative;overflow:hidden;background:#fffdf7;border:1px solid #d5c49f;border-radius:2px;box-shadow:inset 0 0 10px #8b73451a;line-height:0}
+.mushaf-scan{display:block;width:100%;height:auto;max-height:calc(100dvh - 190px);object-fit:contain;cursor:zoom-in;background:#fff;transition:transform .28s ease;transform-origin:center top}
+.mushaf-scan-zoom{overflow:auto;max-height:calc(100dvh - 190px)}
+.mushaf-scan-zoom .mushaf-scan{max-height:none;transform:scale(1.7);cursor:zoom-out;margin-bottom:70%}
+.mushaf-image-footer{text-align:center;padding:4px 0 0;color:#8a744b;font-size:11px;font-weight:600}
+.mushaf-fallback-text{line-height:2.2;text-align:center;color:#182e24;padding:12px;background:#fffaf0}
+.mushaf-fallback-text p{margin:8px 0}
+@media(max-width:410px){.mushaf-image-page{padding:8px 6px;border-width:6px}.mushaf-image-header{font-size:10px}.mushaf-scan{max-height:calc(100dvh - 165px)}}
