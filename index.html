@@ -77,9 +77,16 @@
 </section>
 
 <section id="qibla" class="page">
-  <div class="page-heading"><button class="back" aria-label="عودة">→</button><div><small>إلى بيت الله الحرام</small><h1>اتجاه القبلة</h1></div></div>
-  <div class="qibla-card"><div class="compass"><div class="compass-ring"><span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span><div id="needle">➤</div><div id="kaabaMarker" aria-label="الكعبة المشرفة">▣<small>مكة</small></div></div></div><h2 id="qiblaDegree">حدد موقعك أولاً</h2><p id="qiblaInfo">نحتاج إلى موقعك لحساب اتجاه القبلة بدقة.</p><div class="qibla-actions"><button id="qiblaLocation" class="primary-btn">تحديد الموقع</button><button id="compassBtn" class="soft-btn">تفعيل بوصلة الجهاز</button></div><p id="compassStatus" class="small-note">قد تختلف دقة البوصلة حسب الهاتف والمعايرة والمجال المغناطيسي.</p></div>
-</section>
+<div class="page-heading"><button class="back" aria-label="عودة">→</button><div><small>إلى بيت الله الحرام</small><h1>اتجاه القبلة</h1></div></div>
+<div class="qibla-card">
+<div class="qibla-summary"><span class="qibla-kicker">اتجاه مكة المكرمة من موقعك</span><h2 id="qiblaDegree" aria-live="polite">حدد موقعك أولاً</h2><p id="qiblaInfo">نحتاج إلى موقعك لحساب اتجاه القبلة بدقة.</p></div>
+<div class="compass" aria-label="بوصلة اتجاه القبلة"><div class="compass-ring">
+<span class="north">N</span><span class="east">E</span><span class="south">S</span><span class="west">W</span><div id="needle" aria-hidden="true"></div>
+<div id="kaabaMarker" aria-label="الكعبة المشرفة"><span class="kaaba-cube" aria-hidden="true"><span class="kaaba-top"></span><span class="kaaba-front"><span class="kaaba-belt"></span><span class="kaaba-door"></span></span><span class="kaaba-side"></span></span><small>مكة المكرمة</small></div>
+</div></div>
+<div class="qibla-actions"><button id="qiblaLocation" class="primary-btn">تحديد موقعي</button><button id="compassBtn" class="soft-btn">تفعيل بوصلة الجهاز</button></div>
+<p id="compassStatus" class="small-note" role="status" aria-live="polite">فعّل البوصلة بعد تحديد موقعك، وأبقِ الهاتف أفقيًا بعيدًا عن المعادن.</p>
+</div></section>
 
 <section id="settings" class="page">
   <div class="page-heading"><button class="back" aria-label="عودة">→</button><div><small>خصص تجربتك</small><h1>الإعدادات</h1></div></div>

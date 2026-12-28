@@ -20,6 +20,7 @@ let nextPrayer = null;
 let countdownTimer = null;
 let compassHeading = null;
 let compassListenerActive = false;
+let compassWatchdog = null;
 let deferredInstallPrompt = null;
 let toastTimer = null;
 let ayahFontSize = Number(localStorage.getItem('ayahFontSize') || 25);
@@ -141,10 +142,12 @@ function saveLastRead(ayah) {
 function scrollToAyah(globalNumber) {
   requestAnimationFrame(() => {
     const card = document.getElementById('ayah-' + globalNumber);
-    if (card) {
-      card.classList.add('active-ayah');
-      card.scrollIntoView({ behavior:'smooth', block:'center' });
-    }
+    if (!card) return;
+    const pages = $('#quranContent .mushaf-page');
+    const pageIndex = pages.findIndex(page => page.contains(card));
+    if (pageIndex >= 0 && pageIndex !== mushafPageIndex) showMushafPage(pageIndex, false);
+    card.classList.add('active-ayah');
+    requestAnimationFrame(() => card.scrollIntoView({ behavior:'smooth', block:'center' }));
   });
 }
 $('#continueBtn').addEventListener('click', async () => {
@@ -310,20 +313,19 @@ function renderAyahs(title, subtitle, ayahs) {
   renderBookmarks();
 }
 function showMushafPage(index, animate = true) {
-  const pages = $('#quranContent .mushaf-page');
+  const pages = $$('#quranContent .mushaf-page');
   if (!pages.length) return;
-  mushafPageIndex = Math.max(0, Math.min(index, pages.length - 1));
+  const previousIndex = mushafPageIndex;
+  const nextIndex = Math.max(0, Math.min(Number(index) || 0, pages.length - 1));
+  mushafPageIndex = nextIndex;
   pages.forEach((page, i) => {
-    page.hidden = i !== mushafPageIndex;
+    page.hidden = i !== nextIndex;
     page.classList.remove('page-turn-forward','page-turn-back');
-    if (animate && i === mushafPageIndex) {
-      page.classList.add(index > mushafPageIndex ? 'page-turn-forward' : 'page-turn-back');
-      page.classList.add('page-turn-forward');
-    }
+    if (animate && i === nextIndex && nextIndex !== previousIndex) page.classList.add(nextIndex > previousIndex ? 'page-turn-forward' : 'page-turn-back');
   });
-  $('#mushafPageCounter').textContent = 'صفحة ' + (mushafPageIndex + 1) + ' / ' + pages.length;
-  $('#mushafPrevPage').disabled = mushafPageIndex === 0;
-  $('#mushafNextPage').disabled = mushafPageIndex === pages.length - 1;
+  $('#mushafPageCounter').textContent = 'صفحة ' + (nextIndex + 1) + ' / ' + pages.length;
+  $('#mushafPrevPage').disabled = nextIndex === 0;
+  $('#mushafNextPage').disabled = nextIndex === pages.length - 1;
   $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('#mushafPrevPage').addEventListener('click', () => {
@@ -378,7 +380,8 @@ $('#fontUp').addEventListener('click', () => changeAyahFont(2));
 function changeAyahFont(amount) {
   ayahFontSize = Math.max(19, Math.min(38, ayahFontSize + amount));
   localStorage.setItem('ayahFontSize', String(ayahFontSize));
-  $('.ayah-text, .mushaf-text').forEach(node => node.style.setProperty('--ayah-font', ayahFontSize + 'px'));
+  $('#quranContent').style.setProperty('--ayah-font', ayahFontSize + 'px');
+  $$('.ayah-text, .mushaf-text').forEach(node => node.style.setProperty('--ayah-font', ayahFontSize + 'px'));
 }
 
 function getBookmarks() { return parseJSON(localStorage.getItem('alquranBookmarks'), []); }
@@ -780,49 +783,89 @@ $('#adhanToggle').addEventListener('change',async event=>{
   }
 });
 
+function normalizeDegrees(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? ((n % 360) + 360) % 360 : null;
+}
 function calculateQibla() {
-  const coords=currentCoordinates();
-  if(!coords) return null;
-  const lat=coords.lat*Math.PI/180, lon=coords.lon*Math.PI/180;
-  const kaabaLat=21.4225*Math.PI/180, kaabaLon=39.8262*Math.PI/180;
-  const y=Math.sin(kaabaLon-lon);
-  const x=Math.cos(lat)*Math.tan(kaabaLat)-Math.sin(lat)*Math.cos(kaabaLon-lon);
-  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+  const coords = currentCoordinates();
+  const latitude = Number(coords?.lat), longitude = Number(coords?.lon);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  const lat = latitude * Math.PI / 180, lon = longitude * Math.PI / 180;
+  const kaabaLat = 21.4225 * Math.PI / 180, kaabaLon = 39.8262 * Math.PI / 180;
+  const deltaLon = kaabaLon - lon;
+  return normalizeDegrees(Math.atan2(Math.sin(deltaLon), Math.cos(lat) * Math.tan(kaabaLat) - Math.sin(lat) * Math.cos(deltaLon)) * 180 / Math.PI);
 }
 function refreshQibla() {
-  const bearing=calculateQibla();
-  if(bearing===null) { $('#qiblaDegree').textContent='حدد موقعك أولاً'; $('#qiblaInfo').textContent='نحتاج إلى موقعك لحساب اتجاه القبلة.'; return; }
-  $('#qiblaDegree').textContent='اتجاه القبلة: ' + bearing.toFixed(1) + '° من الشمال';
-  $('#qiblaInfo').textContent='السهم يشير إلى اتجاه الكعبة من إحداثيات موقعك.';
+  const bearing = calculateQibla();
+  if (bearing === null) {
+    $('#qiblaDegree').textContent = 'حدد موقعك أولاً';
+    $('#qiblaInfo').textContent = 'نحتاج إلى موقع صحيح لحساب اتجاه القبلة.';
+    $('#needle').style.display = 'none'; $('#kaabaMarker').style.display = 'none';
+    $('#compassStatus').textContent = 'اسمح بالوصول إلى الموقع، ثم فعّل بوصلة الجهاز.';
+    return;
+  }
+  $('#needle').style.display = 'block'; $('#kaabaMarker').style.display = 'flex';
+  $('#qiblaDegree').textContent = 'اتجاه القبلة: ' + bearing.toFixed(1) + '°';
+  $('#qiblaInfo').textContent = compassHeading === null ? 'الزاوية محسوبة من الشمال الجغرافي. فعّل بوصلة الجهاز ليُصحّح السهم بحسب اتجاه الهاتف.' : 'السهم والكعبة يتحركان مع اتجاه هاتفك نحو مكة المكرمة.';
+  if (compassHeading === null) $('#compassStatus').textContent = 'البوصلة غير مفعّلة بعد. أبقِ الهاتف أفقيًا واضغط «تفعيل بوصلة الجهاز».';
   renderCompass();
 }
 function renderCompass() {
-  const bearing=calculateQibla();
-  if(bearing===null) return;
-  const angle=(bearing-(compassHeading===null?0:compassHeading)+360)%360;
-  $('#needle').style.transform='rotate('+angle+'deg)';
-  const marker=$('#kaabaMarker');
-  if(marker) marker.style.transform='translate(-50%,-50%) rotate('+angle+'deg) translateY(-92px) rotate('+(-angle)+'deg)';
+  const bearing = calculateQibla();
+  if (bearing === null) return;
+  const angle = normalizeDegrees(bearing - (compassHeading === null ? 0 : compassHeading));
+  $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + angle + 'deg)';
+  const marker = $('#kaabaMarker');
+  if (marker) marker.style.transform = 'translate(-50%, -50%) rotate(' + angle + 'deg) translateY(-112px) rotate(' + (-angle) + 'deg)';
+}
+function getScreenOrientationAngle() {
+  const angle = window.screen?.orientation?.angle;
+  if (Number.isFinite(angle)) return angle;
+  return Number.isFinite(window.orientation) ? window.orientation : 0;
 }
 function onDeviceOrientation(event) {
-  let heading=null;
-  if(typeof event.webkitCompassHeading==='number') heading=event.webkitCompassHeading;
-  else if(typeof event.alpha==='number') { const screenAngle=Number(window.screen?.orientation?.angle ?? window.orientation ?? 0); heading=(360-event.alpha+screenAngle)%360; }
-  if(heading!==null) {
-    compassHeading=heading;
-    $('#compassStatus').textContent='تم تفعيل اتجاه الهاتف. حرّك الهاتف بشكل أفقي بعيدًا عن المعادن.';
-    renderCompass();
+  let heading = null;
+  const screenAngle = getScreenOrientationAngle();
+  if (typeof event.webkitCompassHeading === 'number' && Number.isFinite(event.webkitCompassHeading)) {
+    heading = normalizeDegrees(event.webkitCompassHeading + screenAngle);
+  } else if (typeof event.alpha === 'number' && Number.isFinite(event.alpha) && (event.absolute === true || event.type === 'deviceorientationabsolute')) {
+    heading = normalizeDegrees(360 - event.alpha + screenAngle);
   }
+  if (heading === null) return;
+  compassHeading = heading;
+  if (compassWatchdog) clearTimeout(compassWatchdog);
+  $('#compassStatus').textContent = 'اتجاه الهاتف: ' + heading.toFixed(0) + '° · حرّك الهاتف ببطء على شكل رقم 8 لمعايرة المستشعر.';
+  $('#qiblaInfo').textContent = 'السهم يشير الآن إلى اتجاه مكة نسبةً إلى اتجاه الهاتف.';
+  renderCompass();
 }
-$('#compassBtn').addEventListener('click',async()=>{
+$('#compassBtn').addEventListener('click', async () => {
+  if (compassListenerActive) {
+    $('#compassStatus').textContent = compassHeading === null ? 'ما زلنا ننتظر قراءة مستشعر الاتجاه. أبقِ الهاتف أفقيًا.' : 'البوصلة تعمل. حرّك الهاتف ببطء على شكل رقم 8 عند الحاجة للمعايرة.';
+    return;
+  }
   try {
-    if(typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function') {
-      const permission=await DeviceOrientationEvent.requestPermission();
-      if(permission!=='granted') throw new Error('permission');
+    const orientationApi = window.DeviceOrientationEvent;
+    if (!orientationApi) throw new Error('unsupported');
+    if (typeof orientationApi.requestPermission === 'function') {
+      const permission = await orientationApi.requestPermission();
+      if (permission !== 'granted') throw new Error('permission');
     }
-    if(!compassListenerActive) { window.addEventListener('deviceorientationabsolute',onDeviceOrientation,true); window.addEventListener('deviceorientation',onDeviceOrientation,true); compassListenerActive=true; }
-    $('#compassStatus').textContent='ننتظر قراءة مستشعر الهاتف…';
-  } catch { $('#compassStatus').textContent='لم يسمح الهاتف باستخدام مستشعر الاتجاه. يمكنك الاعتماد على زاوية القبلة من الشمال.'; }
+    window.addEventListener('deviceorientationabsolute', onDeviceOrientation, true);
+    window.addEventListener('deviceorientation', onDeviceOrientation, true);
+    window.addEventListener('deviceorientationerror', () => {
+      $('#compassStatus').textContent = 'تعذّرت قراءة مستشعر الاتجاه. تحقق من أذونات المستشعر ومعايرة الهاتف.';
+    }, true);
+    window.screen?.orientation?.addEventListener?.('change', renderCompass);
+    compassListenerActive = true;
+    $('#compassStatus').textContent = 'ننتظر قراءة الشمال من مستشعر الهاتف…';
+    if (compassWatchdog) clearTimeout(compassWatchdog);
+    compassWatchdog = setTimeout(() => {
+      if (compassHeading === null) $('#compassStatus').textContent = 'لم يرسل الهاتف قراءة بوصلة مطلقة. قد لا يدعم مستشعره ذلك؛ استخدم زاوية القبلة المحسوبة من الشمال.';
+    }, 7000);
+  } catch (error) {
+    $('#compassStatus').textContent = error.message === 'unsupported' ? 'هذا المتصفح لا يدعم مستشعر الاتجاه. يمكنك استخدام زاوية القبلة من الشمال.' : 'لم يسمح الهاتف باستخدام مستشعر الاتجاه. تحقق من الإذن ثم حاول مجددًا.';
+  }
 });
 
 function syncSettingsOnStartup() {

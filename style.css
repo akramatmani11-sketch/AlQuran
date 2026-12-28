@@ -107,3 +107,28 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 .bottom-nav button{color:#78806a}.bottom-nav button.active{color:#606c38}.toast{background:#414d2c;color:#f6eddc;border-radius:15px}
 .choice-overlay{background:#303a27b8}.choice-card{background:#e8dcc7;border-color:#c08e3a;border-radius:28px}.choice-close{background:#d4dfc9;color:#414d2c}.choice-mark{color:#c08e3a}.choice-card h2{font-family:'Amiri',serif;color:#414d2c}.choice-option{background:#f6eddc;border-color:#cfc5ad;color:#414d2c;border-radius:18px}.choice-option small{color:#78806a}.choice-icon{background:#d4dfc9;color:#c08e3a;border-radius:15px}
 @media(prefers-reduced-motion:reduce){.page.active,.mushaf-page.page-turn-forward,.mushaf-page.page-turn-back{animation:none!important;transition:none!important}}
+
+/* Premium Qibla compass with a dimensional black-and-gold Kaaba. */
+.qibla-card{padding:22px 16px 18px;background:linear-gradient(155deg,#fbf5e8 0%,#f3e7cd 58%,#e8dcc7 100%);border:1px solid #cdbb91}
+.qibla-summary{max-width:420px;margin:0 auto;text-align:center}.qibla-kicker{display:inline-block;padding:5px 11px;border:1px solid #d5c49f;border-radius:20px;color:#786238;font-size:10px;font-weight:800}
+.qibla-summary h2{margin:12px 0 4px;color:#414d2c;font-size:20px;font-variant-numeric:tabular-nums}.qibla-summary p{margin:0 auto;color:#78806a;font-size:11px;line-height:1.8}
+.compass{position:relative;width:min(326px,84vw);height:min(326px,84vw);margin:20px auto 22px;padding:12px;border:1px solid #c7b27e;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff9e9 0%,#e5d8b7 62%,#bba66f 100%);box-shadow:0 18px 34px #453a241f,inset 0 2px 6px #fff9}
+.compass-ring{position:relative;width:100%;height:100%;border:5px solid #6b7546;border-radius:50%;overflow:visible;background:repeating-conic-gradient(from 0deg,#87936a 0deg 1deg,transparent 1deg 10deg),radial-gradient(circle,#f6eddc 0 57%,#e8dcc7 58% 100%);box-shadow:inset 0 0 0 7px #f4e9cc,inset 0 0 0 9px #bda66e,0 3px 8px #5e583b33}
+.compass-ring:after{content:"";position:absolute;inset:16%;border:1px solid #b7a675;border-radius:50%;pointer-events:none}
+.compass-ring .north,.compass-ring .east,.compass-ring .south,.compass-ring .west{position:absolute;z-index:3;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f6eddc;color:#606c38;font:800 10px 'Cairo',sans-serif;box-shadow:0 2px 5px #3d43201c}
+.compass-ring .north{top:8px;left:50%;transform:translateX(-50%);background:#606c38;color:#fff}.compass-ring .east{right:8px;top:50%;transform:translateY(-50%)}.compass-ring .south{bottom:8px;left:50%;transform:translateX(-50%)}.compass-ring .west{left:8px;top:50%;transform:translateY(-50%)}
+#needle{position:absolute;z-index:4;left:50%;top:50%;display:block;width:9px;height:104px;border-radius:9px;transform:translate(-50%,-50%);transform-origin:50% 50%;background:linear-gradient(to bottom,#d7b45f 0%,#b28b3e 47%,#606c38 48%,#414d2c 100%);box-shadow:0 2px 5px #272b1b55;transition:transform .18s ease-out}
+#needle:before{content:"";position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:29px solid #c49c4d;filter:drop-shadow(0 2px 2px #57452266)}
+#needle:after{content:"";position:absolute;left:50%;top:50%;width:17px;height:17px;transform:translate(-50%,-50%);border:3px solid #f6eddc;border-radius:50%;background:#606c38;box-shadow:0 1px 4px #0004}
+#kaabaMarker{position:absolute;left:50%;top:50%;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:58px;height:62px;border:0;border-radius:0;background:transparent;color:#fff;line-height:1;box-shadow:none;transform:translate(-50%,-50%);transition:transform .18s ease-out}
+.kaaba-cube{position:relative;display:block;width:44px;height:38px;filter:drop-shadow(0 5px 4px #17170f55)}
+.kaaba-top{position:absolute;z-index:3;left:4px;top:0;width:33px;height:11px;background:linear-gradient(135deg,#37312a,#080807);clip-path:polygon(15% 0,100% 0,85% 100%,0 100%);border-top:1px solid #e2c16f}
+.kaaba-front{position:absolute;z-index:2;left:2px;top:8px;width:31px;height:28px;border:1px solid #b9974f;background:linear-gradient(100deg,#24211d,#050505 65%,#171411);box-shadow:inset 2px 0 5px #ffffff12}
+.kaaba-side{position:absolute;z-index:1;right:1px;top:9px;width:12px;height:26px;background:linear-gradient(100deg,#1c1916,#030303);transform:skewY(-23deg);border-right:1px solid #b9974f}
+.kaaba-belt{position:absolute;left:0;right:0;top:6px;height:5px;background:linear-gradient(#f3d889,#a77a2a 48%,#f0d083);box-shadow:0 1px 2px #0008}
+.kaaba-door{position:absolute;bottom:0;left:11px;width:7px;height:12px;border:1px solid #c6a354;border-bottom:0;background:linear-gradient(90deg,#694f25,#d4b76e,#6c5228)}
+#kaabaMarker small{font:800 8px 'Cairo',sans-serif;color:#554521;white-space:nowrap;text-shadow:0 1px #fff4d7}
+.qibla-actions{gap:10px}.qibla-actions .primary-btn,.qibla-actions .soft-btn{min-height:42px;padding-inline:16px}
+#compassStatus{max-width:340px;margin:12px auto 0;padding:9px 12px;border:1px solid #d8c9a8;border-radius:12px;background:#f8f0dc;color:#776641;font-size:10px;line-height:1.8}
+@media(max-width:380px){.compass{width:min(292px,84vw);height:min(292px,84vw)}#needle{height:92px}.kaaba-cube{transform:scale(.92)}}
+@media(prefers-reduced-motion:reduce){#needle,#kaabaMarker{transition:none}}
