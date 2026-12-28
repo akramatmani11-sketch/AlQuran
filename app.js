@@ -704,6 +704,7 @@ function syncSettingsForm() {
   $('#methodSelect').value=String(getMethod());
   $('#adhanToggle').checked=localStorage.getItem('adhanEnabled')==='true';
   $('#vibrateToggle').checked=localStorage.getItem('vibrateEnabled')!=='false';
+  renderAdhanModes();
 }
 $('#saveSettings').addEventListener('click',async()=>{
   const city=$('#cityInput').value.trim();
@@ -728,6 +729,27 @@ $('#saveSettings').addEventListener('click',async()=>{
   }
   toast('تم حفظ الإعدادات');
 });
+function getAdhanMode(prayerKey) {
+  const mode = localStorage.getItem('adhanMode_' + prayerKey);
+  return ['sound','vibrate','silent'].includes(mode) ? mode : 'sound';
+}
+function renderAdhanModes() {
+  $$('.adhan-mode-row').forEach(row => {
+    const selected = getAdhanMode(row.dataset.prayerMode);
+    row.querySelectorAll('button[data-mode]').forEach(button => {
+      button.classList.toggle('selected', button.dataset.mode === selected);
+      button.setAttribute('aria-pressed', String(button.dataset.mode === selected));
+    });
+  });
+}
+$$('.adhan-mode-row').forEach(row => row.querySelectorAll('button[data-mode]').forEach(button => {
+  button.addEventListener('click', () => {
+    localStorage.setItem('adhanMode_' + row.dataset.prayerMode, button.dataset.mode);
+    renderAdhanModes();
+    if (localStorage.getItem('adhanEnabled') === 'true' && isNative) schedulePrayerNotifications().catch(()=>{});
+    toast('تم اختيار طريقة التنبيه لصلاة ' + row.querySelector('b').textContent);
+  });
+}));
 async function cancelPrayerNotifications() {
   if (!isNative) return;
   const notifications=[];
@@ -739,20 +761,24 @@ async function schedulePrayerNotifications() {
   let permission=await LocalNotifications.checkPermissions();
   if (permission.display!=='granted') permission=await LocalNotifications.requestPermissions();
   if (permission.display!=='granted') { toast('لم يتم منح إذن الإشعارات'); $('#adhanToggle').checked=false; localStorage.setItem('adhanEnabled','false'); return; }
-  try {
-    await LocalNotifications.createChannel({id:'adhan-channel-v1',name:'أذان الصلاة',description:'تشغيل ملف الأذان عند دخول وقت الصلاة',sound:'adhan_omar_hisham.mp3',importance:5});
-  } catch (error) { console.warn('تعذر إنشاء قناة صوت الأذان',error); }
+  const channelModes = [
+    {id:'adhan-sound-v1',name:'الأذان الصوتي',sound:'adhan_omar_hisham.mp3',vibration:true},
+    {id:'adhan-vibrate-v1',name:'تنبيه الصلاة بالاهتزاز',sound:null,vibration:true},
+    {id:'adhan-silent-v1',name:'تنبيه الصلاة الصامت',sound:null,vibration:false}
+  ];
+  for (const channel of channelModes) {
+    try {
+      await LocalNotifications.createChannel({
+        id:channel.id,name:channel.name,description:'اختيار طريقة التنبيه حسب الصلاة',
+        sound:channel.sound,importance:5,visibility:1,vibration:channel.vibration
+      });
+    } catch (error) { console.warn('تعذر إعداد قناة التنبيه',channel.id,error); }
+  }
   try {
     let exactSetting = await LocalNotifications.checkExactNotificationSetting();
-    if (exactSetting.exact_alarm !== 'granted') {
-      exactSetting = await LocalNotifications.changeExactNotificationSetting();
-    }
-    if (exactSetting.exact_alarm !== 'granted') {
-      toast('لم يُفعّل التوقيت الدقيق؛ قد تصل بعض التنبيهات متأخرة.');
-    }
-  } catch {
-    toast('تعذر التحقق من إذن توقيت التنبيهات الدقيقة.');
-  }
+    if (exactSetting.exact_alarm !== 'granted') exactSetting = await LocalNotifications.changeExactNotificationSetting();
+    if (exactSetting.exact_alarm !== 'granted') toast('لم يُفعّل التوقيت الدقيق؛ قد تصل بعض التنبيهات متأخرة.');
+  } catch { toast('تعذر التحقق من إذن توقيت التنبيهات الدقيقة.'); }
   await cancelPrayerNotifications();
   const notifications=[];
   prayerDays.forEach((day,index)=>{
@@ -760,30 +786,43 @@ async function schedulePrayerNotifications() {
     prayerKeys.forEach((prayer,prayerIndex)=>{
       const at=timeOnDate(date,day.timings[prayer.key]);
       if (!at || at.getTime()<=Date.now()+15000) return;
+      const mode=getAdhanMode(prayer.key);
+      const channelId=mode==='sound'?'adhan-sound-v1':mode==='vibrate'?'adhan-vibrate-v1':'adhan-silent-v1';
       notifications.push({
         id:88000+index*10+prayerIndex,
         title:'حان وقت صلاة ' + prayer.label,
-        body:'حيّ على الصلاة، حيّ على الفلاح.',
+        body:mode==='sound'?'حيّ على الصلاة، حيّ على الفلاح.':mode==='vibrate'?'دخل وقت الصلاة.':'حان وقت صلاة ' + prayer.label,
         schedule:{at,allowWhileIdle:true},
-        sound:'adhan_omar_hisham.mp3',
-        channelId:'adhan-channel-v1',
-        extra:{prayer:prayer.key,date:apiDate(date)}
+        ...(mode==='sound'?{sound:'adhan_omar_hisham.mp3'}:{}),
+        channelId,
+        extra:{prayer:prayer.key,date:apiDate(date),mode}
       });
     });
   });
   if (notifications.length) {
     const result=await LocalNotifications.schedule({notifications});
-    if (result.warnings?.length) toast('تم جدولة التنبيهات مع بعض قيود النظام');
-    else toast('تمت جدولة تنبيهات الصلوات القادمة');
+    if (result.warnings?.length) toast('تمت الجدولة مع تنبيه: قد يقيّد النظام بعض المواعيد.');
+    else toast('تمت جدولة تنبيهات الصلاة حسب الخيارات لكل صلاة');
+    $('#adhanActiveBar').hidden=false;
   }
 }
+$('#stopAdhanNow').addEventListener('click',async()=>{
+  localStorage.setItem('adhanEnabled','false');
+  $('#adhanToggle').checked=false;
+  await cancelPrayerNotifications();
+  $('#adhanActiveBar').hidden=true;
+  toast('أُلغيت تنبيهات الصلاة القادمة');
+});
 $('#adhanToggle').addEventListener('change',async event=>{
   if(event.target.checked) {
-    if(!isNative) { event.target.checked=false; toast('ميزة التنبيهات الدقيقة متاحة في نسخة Android.'); return; }
+    if(!isNative) { event.target.checked=false; toast('التنبيهات المجدولة وطريقة الصوت والاهتزاز تتطلب نسخة Android مثبتة.'); return; }
     localStorage.setItem('adhanEnabled','true');
     await schedulePrayerNotifications();
   } else {
-    localStorage.setItem('adhanEnabled','false'); await cancelPrayerNotifications(); toast('تم إيقاف تنبيهات الصلاة');
+    localStorage.setItem('adhanEnabled','false');
+    await cancelPrayerNotifications();
+    $('#adhanActiveBar').hidden=true;
+    toast('تم إيقاف تنبيهات الصلاة');
   }
 });
 
