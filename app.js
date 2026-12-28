@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
+import { CapgoCompass } from '@capgo/capacitor-compass';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -20,6 +21,7 @@ let nextPrayer = null;
 let countdownTimer = null;
 let compassHeading = null;
 let compassListenerActive = false;
+let compassNativeListener = null;
 let compassWatchdog = null;
 let deferredInstallPrompt = null;
 let toastTimer = null;
@@ -966,6 +968,26 @@ $('#compassBtn').addEventListener('click', async () => {
     return;
   }
   try {
+    if (isNative) {
+      // Use Android's native magnetometer + accelerometer rather than unreliable
+      // browser DeviceOrientation values inside a Capacitor WebView.
+      compassNativeListener = await CapgoCompass.addListener('headingChange', event => {
+        const heading = normalizeDegrees(event?.value);
+        if (heading === null) return;
+        compassHeading = heading;
+        $('#compassStatus').textContent = 'اتجاه الهاتف: ' + heading.toFixed(0) + '° · إذا كانت القراءة غير مستقرة حرّك الهاتف ببطء على شكل رقم 8 للمعايرة.';
+        $('#qiblaInfo').textContent = 'السهم يوضح اتجاه مكة نسبةً إلى اتجاه الهاتف؛ أبقِ الهاتف أفقيًا.';
+        renderCompass();
+      });
+      await CapgoCompass.startListening();
+      compassListenerActive = true;
+      $('#compassStatus').textContent = 'تم تشغيل مستشعر البوصلة في أندرويد. ننتظر قراءة الاتجاه…';
+      if (compassWatchdog) clearTimeout(compassWatchdog);
+      compassWatchdog = setTimeout(() => {
+        if (compassHeading === null) $('#compassStatus').textContent = 'المستشعر لم يرسل قراءة بعد. جرّب تحريك الهاتف ببطء على شكل رقم 8 ثم أبقه أفقيًا.';
+      }, 7000);
+      return;
+    }
     const orientationApi = window.DeviceOrientationEvent;
     if (!orientationApi) throw new Error('unsupported');
     if (typeof orientationApi.requestPermission === 'function') {
@@ -985,7 +1007,7 @@ $('#compassBtn').addEventListener('click', async () => {
       if (compassHeading === null) $('#compassStatus').textContent = 'لم يرسل الهاتف قراءة بوصلة مطلقة. قد لا يدعم مستشعره ذلك؛ استخدم زاوية القبلة المحسوبة من الشمال.';
     }, 7000);
   } catch (error) {
-    $('#compassStatus').textContent = error.message === 'unsupported' ? 'هذا المتصفح لا يدعم مستشعر الاتجاه. يمكنك استخدام زاوية القبلة من الشمال.' : 'لم يسمح الهاتف باستخدام مستشعر الاتجاه. تحقق من الإذن ثم حاول مجددًا.';
+    $('#compassStatus').textContent = error.message === 'unsupported' ? 'هذا المتصفح لا يدعم مستشعر الاتجاه. يمكنك استخدام زاوية القبلة من الشمال.' : 'تعذّر تشغيل مستشعر البوصلة. تحقق من دعم الهاتف للمستشعر ثم حاول مجددًا.';
   }
 });
 
