@@ -303,22 +303,22 @@ function renderAyahs(title, subtitle, ayahs) {
     if (group.pageNo && group.pageNo >= 1 && group.pageNo <= 604) {
       const imageFrame = htmlNode('div','mushaf-scan-frame');
       const image = htmlNode('img','mushaf-scan');
-      const pageFile = String(group.pageNo).padStart(3,'0') + '.png';
+      const pageFile = group.pageNo + '.png';
       image.src = './mushaf/' + pageFile;
       image.alt = 'صورة الصفحة ' + group.pageNo + ' من مصحف المدينة النبوية، رواية حفص';
       image.loading = index === 0 ? 'eager' : 'lazy';
       image.decoding = 'async';
       // Two-finger pinch zoom around the fingers' midpoint, with drag-to-pan when zoomed.
-      let pinchStartDistance = 0, pinchStartScale = 1, pinchStartMid = null;
+      let pinchStartDistance = 0, pinchStartScale = 1, pinchStartMid = null, pinchOrigin = null;
       let zoomScale = 1, panX = 0, panY = 0, dragStart = null;
-      const applyZoom = () => { image.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoomScale + ')'; image.style.transformOrigin = 'center center'; imageFrame.classList.toggle('mushaf-scan-zoom', zoomScale > 1.02); };
+      const applyZoom = () => { image.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoomScale + ')'; image.style.transformOrigin = (pinchOrigin?.x || image.clientWidth/2) + 'px ' + (pinchOrigin?.y || image.clientHeight/2) + 'px'; imageFrame.classList.toggle('mushaf-scan-zoom', zoomScale > 1.02); };
       image.style.touchAction = 'none';
       image.addEventListener('touchstart', event => {
         if(event.touches.length === 2){
           event.preventDefault(); dragStart=null;
           const a=event.touches[0],b=event.touches[1];
           pinchStartDistance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
-          pinchStartScale=zoomScale;pinchStartMid={x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+          pinchStartScale=zoomScale;pinchStartMid={x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};const rect=image.getBoundingClientRect();pinchOrigin={x:pinchStartMid.x-rect.left,y:pinchStartMid.y-rect.top};
         } else if(event.touches.length===1 && zoomScale>1.02) dragStart={x:event.touches[0].clientX,y:event.touches[0].clientY,px:panX,py:panY};
       },{passive:false});
       image.addEventListener('touchmove',event=>{
@@ -337,7 +337,7 @@ function renderAyahs(title, subtitle, ayahs) {
       image.addEventListener('error', () => {
         imageFrame.classList.add('mushaf-scan-error');
         const fallback = htmlNode('div','mushaf-fallback-text');
-        fallback.append(htmlNode('p','','تعذر تحميل صورة هذه الصفحة. عند الاتصال بالإنترنت أعد فتحها، أو اقرأ نص الآيات هنا:'));
+        fallback.append(htmlNode('p','','تعذر عرض صورة الصفحة المضمّنة. يمكنك قراءة نص الآيات التالي:'));
         group.items.forEach(ayah => {
           const line = htmlNode('p','',ayah.text + ' ۞ ' + ayah.numberInSurah);
           fallback.append(line);
