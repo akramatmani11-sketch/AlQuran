@@ -935,9 +935,12 @@ function renderCompass() {
   const target = compassHeading ?? 0;
   // Unwrapped + smoothed heading, so the dial never spins the long way round at 359°/0°.
   shownHeading = shownHeading === null ? target : shownHeading + ((((target - shownHeading) % 360) + 540) % 360 - 180) * 0.5;
+  // Keep the compass rose north-up relative to the phone; place the Kaaba
+  // at the outer edge in the actual Qibla direction, never in the center.
+  const relativeQibla = normalizeDegrees(bearing - shownHeading);
   $('.compass-ring').style.transform = 'rotate(' + (-shownHeading) + 'deg)';
-  $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg)';
-  $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg) translateY(-112px) rotate(' + (shownHeading - bearing) + 'deg)';
+  $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + relativeQibla + 'deg)';
+  $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + relativeQibla + 'deg) translateY(-94px) rotate(' + (-relativeQibla) + 'deg)';
   const aligned = compassHeading !== null && Math.abs(((bearing - compassHeading + 540) % 360) - 180) < 4;
   if (aligned) $('#qiblaDegree').textContent = 'أنت الآن باتجاه القبلة ✓';
   else $('#qiblaDegree').textContent = 'اتجاه القبلة: ' + bearing.toFixed(1) + '°';
