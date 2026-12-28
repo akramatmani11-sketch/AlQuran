@@ -324,6 +324,7 @@ function showMushafPage(index, animate = true) {
     if (animate && i === nextIndex && nextIndex !== previousIndex) page.classList.add(nextIndex > previousIndex ? 'page-turn-forward' : 'page-turn-back');
   });
   $('#mushafPageCounter').textContent = 'صفحة ' + (nextIndex + 1) + ' / ' + pages.length;
+  localStorage.setItem('alquranMushafPageIndex', String(nextIndex));
   $('#mushafPrevPage').disabled = nextIndex === 0;
   $('#mushafNextPage').disabled = nextIndex === pages.length - 1;
   $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
@@ -334,6 +335,32 @@ $('#mushafPrevPage').addEventListener('click', () => {
 $('#mushafNextPage').addEventListener('click', () => {
   const next = mushafPageIndex + 1; if (next < $('#quranContent .mushaf-page').length) showMushafPage(next);
 });
+
+// Real page navigation: horizontal swipe follows the printed Mushaf direction.
+// Save the page so reopening the reader returns to the same place.
+let mushafTouchStartX = null;
+let mushafTouchStartY = null;
+const MUSHAF_SWIPE_THRESHOLD = 48;
+$('#quranContent').addEventListener('touchstart', event => {
+  if (event.touches.length !== 1) return;
+  mushafTouchStartX = event.touches[0].clientX;
+  mushafTouchStartY = event.touches[0].clientY;
+}, { passive: true });
+$('#quranContent').addEventListener('touchend', event => {
+  if (mushafTouchStartX === null || !event.changedTouches.length) return;
+  const dx = event.changedTouches[0].clientX - mushafTouchStartX;
+  const dy = event.changedTouches[0].clientY - mushafTouchStartY;
+  mushafTouchStartX = mushafTouchStartY = null;
+  if (Math.abs(dx) < MUSHAF_SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+  // On an RTL Mushaf, swipe left advances to the next printed page.
+  if (dx < 0) {
+    const next = mushafPageIndex + 1;
+    if (next < $('#quranContent .mushaf-page').length) showMushafPage(next, true);
+  } else if (mushafPageIndex > 0) {
+    showMushafPage(mushafPageIndex - 1, true);
+  }
+}, { passive: true });
+
 $('#mushafSearchToggle').addEventListener('click', () => {
   const row = $('.search-row'); row.hidden = !row.hidden;
   if (!row.hidden) $('#quranSearch').focus();
