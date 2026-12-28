@@ -998,3 +998,13 @@ $('#compassBtn').addEventListener('click', async () => {
     window.addEventListener('deviceorientationabsolute', onDeviceOrientation, true);
     window.addEventListener('deviceorientation', onDeviceOrientation, true);
     window.addEventListener('deviceorientationerror', () => {
+      $('#compassStatus').textContent = 'تعذر قراءة مستشعر الاتجاه. تحقق من دعم الجهاز وأذونات البوصلة.';
+    }, true);
+    compassListenerActive = true;
+    $('#compassStatus').textContent = 'تم تفعيل مستشعر اتجاه الهاتف. ننتظر القراءة…';
+  } catch (error) {
+    compassListenerActive = false;
+    $('#compassStatus').textContent = 'تعذر تشغيل البوصلة. اسمح بالإذن وأبقِ الهاتف أفقيًا.';
+    toast('تعذر تفعيل البوصلة');
+  }
+});
