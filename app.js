@@ -302,11 +302,36 @@ function renderAyahs(title, subtitle, ayahs) {
       const imageFrame = htmlNode('div','mushaf-scan-frame');
       const image = htmlNode('img','mushaf-scan');
       const pageFile = String(group.pageNo).padStart(3,'0') + '.jpg';
-      image.src = 'https://raw.githubusercontent.com/akram-seid/quran-hd-images/main/images/' + pageFile;
+      image.src = './mushaf/' + pageFile;
       image.alt = 'صورة الصفحة ' + group.pageNo + ' من مصحف المدينة النبوية، رواية حفص';
       image.loading = index === 0 ? 'eager' : 'lazy';
       image.decoding = 'async';
-      image.addEventListener('click', () => imageFrame.classList.toggle('mushaf-scan-zoom'));
+      // Two-finger pinch zoom around the fingers' midpoint, with drag-to-pan when zoomed.
+      let pinchStartDistance = 0, pinchStartScale = 1, pinchStartMid = null;
+      let zoomScale = 1, panX = 0, panY = 0, dragStart = null;
+      const applyZoom = () => { image.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + zoomScale + ')'; image.style.transformOrigin = 'center center'; imageFrame.classList.toggle('mushaf-scan-zoom', zoomScale > 1.02); };
+      image.style.touchAction = 'none';
+      image.addEventListener('touchstart', event => {
+        if(event.touches.length === 2){
+          event.preventDefault(); dragStart=null;
+          const a=event.touches[0],b=event.touches[1];
+          pinchStartDistance=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+          pinchStartScale=zoomScale;pinchStartMid={x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+        } else if(event.touches.length===1 && zoomScale>1.02) dragStart={x:event.touches[0].clientX,y:event.touches[0].clientY,px:panX,py:panY};
+      },{passive:false});
+      image.addEventListener('touchmove',event=>{
+        if(event.touches.length===2 && pinchStartDistance){
+          event.preventDefault();const a=event.touches[0],b=event.touches[1];
+          zoomScale=Math.max(1,Math.min(4,pinchStartScale*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinchStartDistance));
+          const mid={x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+          panX+=(mid.x-pinchStartMid.x);panY+=(mid.y-pinchStartMid.y);pinchStartMid=mid;applyZoom();
+        } else if(event.touches.length===1 && dragStart && zoomScale>1.02){
+          event.preventDefault();panX=dragStart.px+event.touches[0].clientX-dragStart.x;panY=dragStart.py+event.touches[0].clientY-dragStart.y;applyZoom();
+        }
+      },{passive:false});
+      image.addEventListener('touchend',()=>{if(zoomScale<=1.02){zoomScale=1;panX=panY=0;applyZoom();}pinchStartDistance=0;dragStart=null;});
+      image.addEventListener('dblclick',()=>{zoomScale=zoomScale>1.02?1:2;panX=panY=0;applyZoom();});
+      image.addEventListener('click', () => { if(zoomScale>1.02){zoomScale=1;panX=panY=0;applyZoom();} });
       image.addEventListener('error', () => {
         imageFrame.classList.add('mushaf-scan-error');
         const fallback = htmlNode('div','mushaf-fallback-text');
