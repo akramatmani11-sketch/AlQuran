@@ -18,6 +18,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Download all 604 Madinah Mushaf pages for offline APK
+        run: node scripts/download-mushaf-pages.mjs
       - name: Install dependencies and build web app
         run: |
           npm install
