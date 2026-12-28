@@ -240,3 +240,23 @@ body:has(#quran.mushaf-fullscreen.active) main{max-width:none;margin:0;padding:0
 #quran.mushaf-fullscreen.active > .mushaf-toolbar{left:auto;right:10px;transform:none;top:calc(env(safe-area-inset-top,0px) + 54px);margin:0;justify-content:flex-start}
 #quran.mushaf-fullscreen.active > .mushaf-toolbar.mushaf-controls-hidden{transform:translateY(-10px)}
 @media(max-width:420px){#quran.mushaf-fullscreen.active > .mushaf-toolbar{left:8px;right:8px;width:auto;max-width:none;gap:5px;padding:6px}#quran.mushaf-fullscreen.active > .mushaf-toolbar button{width:31px;height:31px;font-size:18px}#quran.mushaf-fullscreen.active > .mushaf-toolbar span{min-width:55px}}
+
+
+/* Premium Qibla compass visual refresh: rich emerald, brass and a clear Kaaba centerpiece. */
+.qibla-card{overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 25%,#f8f3e6 0%,#e9e0c9 48%,#d5c8a9 100%);border:1px solid #bca36e;box-shadow:0 14px 36px #243d2a20}
+.qibla-summary{text-align:center;padding:17px 12px 4px}.qibla-kicker{display:inline-block;padding:6px 13px;border-radius:30px;background:#173e31;color:#f0d38b;font-size:10px;letter-spacing:.2px;border:1px solid #c8a45e}.qibla-summary h2{font-size:23px!important;color:#153d30!important;margin:12px 0 6px!important;font-weight:900}.qibla-summary p{color:#6b624e!important}
+.compass{width:min(310px,82vw);height:min(310px,82vw);margin:15px auto 22px;padding:11px;background:radial-gradient(circle,#e7d6a8 0 62%,#1b4b37 63% 75%,#c49a4d 76% 80%,#102e24 81% 100%);box-shadow:0 15px 32px #102b201e,inset 0 0 0 2px #f8e8b9;border-radius:50%;position:relative}
+.compass:before{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid #e9cf8a;pointer-events:none}
+.compass-ring{border:2px solid #c7a15b!important;background:repeating-conic-gradient(#a88c54 0 1deg,transparent 1deg 10deg),radial-gradient(circle,#e8dfc8 0 65%,#d4c29a 66% 100%)!important;box-shadow:inset 0 0 0 5px #173f30,inset 0 0 0 7px #c6a15c!important;overflow:visible}
+.compass-ring:after{width:65%!important;height:65%!important;border:2px solid #b99a5e!important;box-shadow:0 0 0 5px #e9dec5;}
+.compass-ring .north,.compass-ring .east,.compass-ring .south,.compass-ring .west{font-size:12px!important;font-weight:900!important;color:#173f30!important;text-shadow:0 1px #fff8}
+.compass-ring .north{top:12px!important}.compass-ring .east{right:14px!important}.compass-ring .south{bottom:12px!important}.compass-ring .west{left:14px!important}
+#needle{height:105px!important;width:7px!important;filter:drop-shadow(0 4px 3px #142b2480);background:linear-gradient(to bottom,#f5d887 0 49%,#174a35 50% 100%)!important}
+#needle:before{border-left-width:15px!important;border-right-width:15px!important;border-bottom:31px solid #174a35!important;filter:drop-shadow(0 0 2px #e2c174)!important}
+#needle:after{width:22px!important;height:22px!important;background:#173e31!important;border:4px solid #e4c57d!important;box-shadow:0 0 0 3px #f8f0dc!important}
+#kaabaMarker{width:82px!important;height:94px!important;background:transparent!important;border:0!important;box-shadow:none!important;z-index:6!important;transform-origin:center center}
+#kaabaMarker img{width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 7px 6px #161b1880)}
+#kaabaMarker small{font-size:9px!important;color:#173e31!important;font-weight:900!important;background:#f4e6bd;padding:2px 8px;border-radius:12px;border:1px solid #c5a15e;white-space:nowrap}
+.qibla-actions{margin:12px 0 8px}.qibla-actions .primary-btn{background:linear-gradient(135deg,#174a35,#0e3025);box-shadow:0 4px 0 #092319;border:1px solid #c7a15b;color:#f7e7b9}.qibla-actions .soft-btn{border:1px solid #bba16c;background:#f6edda;color:#174a35;border-radius:14px;font-weight:800}
+#compassStatus{background:#173e31;color:#ead7a3!important;border:1px solid #c4a15d;border-radius:14px;padding:11px 13px;text-align:center;font-size:10px!important;line-height:1.8}
+@media(max-width:410px){.compass{width:245px;height:245px}.compass-ring .north{top:8px!important}.compass-ring .south{bottom:8px!important}#needle{height:85px!important}#kaabaMarker img{width:65px;height:65px}#kaabaMarker{width:72px!important;height:82px!important}}
