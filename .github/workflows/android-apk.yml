@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'extras.js'
+      - 'ramadan.js'
       - 'qibla.js'
       - 'prayer-modes.js'
       - 'prayer-modes.html'
