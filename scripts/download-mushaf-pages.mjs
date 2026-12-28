@@ -16,8 +16,8 @@ async function worker() {
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.length < 1000) throw new Error('image too small');
-      await writeFile(join(out, String(page).padStart(3,'0') + '.jpg'), bytes);
-      // Source images may be PNG despite extension; browser detects their actual content.
+      await writeFile(join(out, String(page).padStart(3,'0') + '.png'), bytes);
+     
     } catch (error) {
       failed.push(page + ': ' + error.message);
     }
