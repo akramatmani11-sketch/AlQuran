@@ -275,39 +275,60 @@ function renderAyahs(title, subtitle, ayahs) {
   root.innerHTML = '';
   selectedMushafAyah = null;
   $('#mushafSelectionBar').hidden = true;
+
+  // Group by the printed Madinah Mushaf page number from the Quran data.
   const groups = [];
   ayahs.forEach(ayah => {
     const pageNo = Number(ayah.page) || null;
     const last = groups[groups.length - 1];
-    if (last && ((pageNo && last.pageNo === pageNo) || (!pageNo && !last.pageNo && last.items.length < 15))) {
-      last.items.push(ayah);
-    } else {
-      groups.push({ pageNo, items:[ayah] });
-    }
+    if (last && last.pageNo === pageNo) last.items.push(ayah);
+    else groups.push({ pageNo, items:[ayah] });
   });
+
   mushafPageIndex = 0;
-  groups.forEach(group => {
-    const page = htmlNode('article','mushaf-page');
-    page.append(htmlNode('div','mushaf-ornament','۞'));
+  groups.forEach((group, index) => {
+    const page = htmlNode('article','mushaf-page mushaf-image-page');
+    page.dataset.printedPage = group.pageNo || '';
     const firstAyah = group.items[0];
+    const lastAyah = group.items[group.items.length - 1];
     const surahLabel = firstAyah.surah?.name || getSurahMetadata(currentSurah).name;
-    const heading = htmlNode('div','mushaf-heading');
-    heading.append(htmlNode('span','',firstAyah.numberInSurah === 1 ? 'سُورَةُ ' + surahLabel : title));
-    heading.append(htmlNode('span','',group.pageNo ? 'الصفحة ' + group.pageNo : 'متابعة القراءة'));
-    const text = htmlNode('div','mushaf-text');
-    if (firstAyah.numberInSurah === 1 && Number(firstAyah.surah?.number || currentSurah) !== 1 && Number(firstAyah.surah?.number || currentSurah) !== 9) {
-      text.append(htmlNode('div','mushaf-bismillah','بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'));
+
+    const header = htmlNode('div','mushaf-image-header');
+    header.append(htmlNode('span','mushaf-image-surah','سورة ' + surahLabel));
+    header.append(htmlNode('span','mushaf-image-range','الآيات ' + firstAyah.numberInSurah + ' – ' + lastAyah.numberInSurah));
+    page.append(header);
+
+    if (group.pageNo && group.pageNo >= 1 && group.pageNo <= 604) {
+      const imageFrame = htmlNode('div','mushaf-scan-frame');
+      const image = htmlNode('img','mushaf-scan');
+      const pageFile = String(group.pageNo).padStart(3,'0') + '.jpg';
+      image.src = 'https://raw.githubusercontent.com/akram-seid/quran-hd-images/main/images/' + pageFile;
+      image.alt = 'صورة الصفحة ' + group.pageNo + ' من مصحف المدينة النبوية، رواية حفص';
+      image.loading = index === 0 ? 'eager' : 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('click', () => imageFrame.classList.toggle('mushaf-scan-zoom'));
+      image.addEventListener('error', () => {
+        imageFrame.classList.add('mushaf-scan-error');
+        const fallback = htmlNode('div','mushaf-fallback-text');
+        fallback.append(htmlNode('p','','تعذر تحميل صورة هذه الصفحة. عند الاتصال بالإنترنت أعد فتحها، أو اقرأ نص الآيات هنا:'));
+        group.items.forEach(ayah => {
+          const line = htmlNode('p','',ayah.text + ' ۞ ' + ayah.numberInSurah);
+          fallback.append(line);
+        });
+        imageFrame.replaceChildren(fallback);
+      }, { once:true });
+      imageFrame.append(image);
+      page.append(imageFrame);
+    } else {
+      const fallback = htmlNode('div','mushaf-fallback-text');
+      group.items.forEach(ayah => fallback.append(htmlNode('p','',ayah.text + ' ۞ ' + ayah.numberInSurah)));
+      page.append(fallback);
     }
-    group.items.forEach(ayah => {
-      const span = htmlNode('span','mushaf-ayah',ayah.text + ' ');
-      span.id = 'ayah-' + ayah.number;
-      span.dataset.globalNumber = ayah.number;
-      span.append(htmlNode('span','mushaf-marker','۞ ' + ayah.numberInSurah + ' ۞'));
-      text.append(span);
-    });
-    page.append(heading,text,htmlNode('div','mushaf-footer','المصحف الشريف'));
+
+    page.append(htmlNode('div','mushaf-image-footer','مصحف المدينة النبوية · الصفحة ' + (group.pageNo || (index + 1)) + ' من 604'));
     root.append(page);
   });
+
   const savedPages = parseJSON(localStorage.getItem('alquranMushafPages'), {});
   const restorePage = Number(savedPages[String(currentSurah)] || 0);
   showMushafPage(Math.max(0, Math.min(restorePage, groups.length - 1)), false);
