@@ -24,7 +24,8 @@ const box = make('div', { id: 'tafsirBox', hidden: true },
 document.body.append(box);
 
 async function showTafsir() {
-  const url = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.1/tafsir/${book.value}/${verse.value}.json`;
+  const [globalAyah] = verse.value.split('/');
+  const url = `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.1/tafsir/${book.value}/${globalAyah}.json`;
   text.textContent = 'جارٍ التحميل…';
   try {
     const cache = await window.caches?.open('tafsir');
@@ -39,7 +40,7 @@ book.onchange = verse.onchange = showTafsir;
 q('#mushafToolbar')?.append(make('button', { textContent: 'تفسير وحفظ', onclick: () => {
   const list = JSON.parse(q('#quranContent .mushaf-page:not([hidden])')?.dataset.ayahs || '[]');
   if (!list.length) return;
-  verse.replaceChildren(...list.map(([s, a]) => new Option(`السورة ${s}، الآية ${a}`, `${s}/${a}`)));
+  verse.replaceChildren(...list.map(([s, a, global]) => new Option(`السورة ${s}، الآية ${a}`, `${global}/${s}/${a}`)));
   box.hidden = false; showTafsir();
 } }));
 
@@ -51,7 +52,7 @@ const save = k => { localStorage.setItem('khatma', JSON.stringify(k)); draw(); }
 
 async function remind(value) {
   if (!window.Capacitor?.isNativePlatform?.()) return;
-  await LocalNotifications.cancel({ notifications: [{ id: 89000 }] }).catch(() => {});
+  await LocalNotifications.cancel({ notifications: [{ id: 89000 }, ...Array.from({ length: 30 }, (_, i) => ({ id: 89010 + i }))] }).catch(() => {});
   if (!value || (await LocalNotifications.requestPermissions()).display !== 'granted') return;
   const [hour, minute] = value.split(':').map(Number);
   await LocalNotifications.schedule({ notifications: [{ id: 89000, title: 'ورد الختمة', body: 'حان وقت وردك اليومي.', schedule: { on: { hour, minute }, allowWhileIdle: true } }] });
@@ -98,7 +99,7 @@ player.onended = () => { if (left-- > 0) player.play().catch(() => {}); };
 box.querySelector('.xbar').append(times,
   make('button', { textContent: '🔁 كرّر الآية', onclick: () => {
     if (!player.paused) { player.pause(); return; }
-    const [s, a] = verse.value.split('/');
+    const [, s, a] = verse.value.split('/');
     player.src = `https://everyayah.com/data/Alafasy_128kbps/${pad(s)}${pad(a)}.mp3`;
     left = times.value - 1;
     player.play().catch(() => { text.textContent = 'تعذر تشغيل الصوت. تحقق من الإنترنت.'; });
