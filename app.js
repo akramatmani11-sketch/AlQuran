@@ -308,7 +308,9 @@ function renderAyahs(title, subtitle, ayahs) {
     page.append(heading,text,htmlNode('div','mushaf-footer','المصحف الشريف'));
     root.append(page);
   });
-  showMushafPage(0, false);
+  const savedPages = parseJSON(localStorage.getItem('alquranMushafPages'), {});
+  const restorePage = Number(savedPages[String(currentSurah)] || 0);
+  showMushafPage(Math.max(0, Math.min(restorePage, groups.length - 1)), false);
   root.style.setProperty('--ayah-font',ayahFontSize+'px');
   renderBookmarks();
 }
@@ -324,7 +326,9 @@ function showMushafPage(index, animate = true) {
     if (animate && i === nextIndex && nextIndex !== previousIndex) page.classList.add(nextIndex > previousIndex ? 'page-turn-forward' : 'page-turn-back');
   });
   $('#mushafPageCounter').textContent = 'صفحة ' + (nextIndex + 1) + ' / ' + pages.length;
-  localStorage.setItem('alquranMushafPageIndex', String(nextIndex));
+  const savedPages = parseJSON(localStorage.getItem('alquranMushafPages'), {});
+  savedPages[String(currentSurah)] = nextIndex;
+  localStorage.setItem('alquranMushafPages', JSON.stringify(savedPages));
   $('#mushafPrevPage').disabled = nextIndex === 0;
   $('#mushafNextPage').disabled = nextIndex === pages.length - 1;
   $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
