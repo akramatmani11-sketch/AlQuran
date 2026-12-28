@@ -44,6 +44,8 @@ jobs:
           file public/adhan_omar_hisham.mp3
       - name: Install dependencies
         run: npm install
+      - name: Download and bundle all 604 Mushaf pages for offline use
+        run: node scripts/download-mushaf-pages.mjs
       - name: Build web assets
         run: npm run build
       - name: Generate Android project
