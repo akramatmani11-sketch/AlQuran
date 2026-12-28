@@ -1,10 +1,13 @@
 import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
 import { CapgoCompass } from '@capgo/capacitor-compass';
-import { getQiblaBearing, computeNeedleRotation } from './qibla.js';
-import { getPrayerMode, setPrayerMode } from './prayer-modes.js';
+import { getQiblaBearing } from './qibla.js';
+import { getPrayerMode, setPrayerMode, previewMode } from './prayer-modes.js';
 import './prayer-modes.css';
+import { loadRamadan } from './ramadan.js';
+import './extras.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -121,6 +124,12 @@ $('#chooseAudio').addEventListener('click', () => {
 });
 $('#chooseReading').addEventListener('click', () => {
   setQuranMode('reading'); closeQuranChoice(); navigate('quran');
+});
+if (window.Capacitor?.isNativePlatform?.()) App.addListener('backButton', () => {
+  const overlay = $('#tafsirBox:not([hidden])') || $('#quranChoice');
+  if (overlay && !overlay.hidden) overlay.hidden = true;
+  else if ($('.page.active')?.id !== 'home') navigate('home');
+  else App.exitApp();
 });
 $$('.back').forEach(button => button.addEventListener('click', () => navigate('home')));
 $('#settingsBtn').addEventListener('click', () => navigate('settings'));
@@ -297,6 +306,7 @@ function renderAyahs(title, subtitle, ayahs) {
     const page = htmlNode('article','mushaf-page mushaf-image-page');
     page.dataset.printedPage = group.pageNo || '';
     const firstAyah = group.items[0];
+    page.dataset.ayahs = JSON.stringify(group.items.map(a => [a.surah?.number || currentSurah, a.numberInSurah]));
     const lastAyah = group.items[group.items.length - 1];
     const surahLabel = firstAyah.surah?.name || getSurahMetadata(currentSurah).name;
 
@@ -510,12 +520,20 @@ $('#playSurahBtn').addEventListener('click', async () => {
   const reciter = $('#reciterSelect').value;
   const url = 'https://cdn.islamic.network/quran/audio-surah/128/' + reciter + '/' + currentSurah + '.mp3';
   const audio = $('#quranAudio');
-  if (audio.src === url && !audio.paused) { audio.pause(); return; }
+  if (audio.dataset.url === url && !audio.paused) { audio.pause(); return; }
   if (audio.ended) audio.currentTime = 0;
-  if (audio.src !== url) audio.src = url;
+  if (audio.dataset.url !== url) {
+    const saved = await window.caches?.match(url).catch(() => null);
+    audio.src = saved ? URL.createObjectURL(await saved.blob()) : url;
+    audio.dataset.url = url;
+  }
   try { await audio.play(); $('#audioStatus').textContent = 'تلاوة السورة بصوت القارئ المختار.'; }
   catch { $('#audioStatus').textContent = 'تعذر تشغيل التلاوة. تحقق من اتصال الإنترنت واضغط تشغيل من مشغل الصوت.'; }
 });
+const downloadButton = htmlNode('button','soft-btn','⬇ تحميل السورة');
+downloadButton.type = 'button';
+downloadButton.onclick = () => saveOffline('https://cdn.islamic.network/quran/audio-surah/128/' + $('#reciterSelect').value + '/' + currentSurah + '.mp3', 'التلاوة');
+$('#playSurahBtn').after(downloadButton);
 $('#quranAudio').addEventListener('play', () => { $('#playSurahBtn').textContent = 'Ⅱ إيقاف مؤقت'; });
 $('#quranAudio').addEventListener('pause', () => { $('#playSurahBtn').textContent = '▶ متابعة التلاوة'; });
 $('#reciterSelect').addEventListener('change', () => {
@@ -677,9 +695,16 @@ async function fetchPrayerDay(date) {
   const coords = currentCoordinates();
   if (!coords) throw new Error('حدد موقعك');
   const url = API_PRAYER + '/timings/' + apiDate(date) + '?latitude=' + coords.lat + '&longitude=' + coords.lon + '&method=' + getMethod();
-  const result = await fetchJSON(url);
-  if (result.code !== 200) throw new Error('تعذر حساب المواقيت');
-  return result.data;
+  try {
+    const result = await fetchJSON(url);
+    if (result.code !== 200) throw new Error('تعذر حساب المواقيت');
+    try { localStorage.setItem('pt:' + url, JSON.stringify({ timings: result.data.timings, date: result.data.date })); } catch {}
+    return result.data;
+  } catch (error) {
+    const saved = localStorage.getItem('pt:' + url);
+    if (saved) return JSON.parse(saved);
+    throw error;
+  }
 }
 function timeOnDate(date,time) {
   const clean = String(time || '').match(/\d{1,2}:\d{2}/);
@@ -699,8 +724,21 @@ function renderPrayerTimes() {
     const box=htmlNode('div','prayer');
     box.dataset.prayer=key;
     box.append(htmlNode('small','',label),htmlNode('b','',String(today.timings[key]||'--:--').match(/\d{1,2}:\d{2}/)?.[0]||'--:--'));
+    if (key !== 'Sunrise') {
+      const options = htmlNode('div','home-modes');
+      [['sound','🔊','أذان'],['vibrate','📳','اهتزاز'],['silent','🔕','صامت']].forEach(([mode,icon,name]) => {
+        const button = htmlNode('button','',icon);
+        button.type = 'button';
+        button.dataset.mode = mode;
+        button.setAttribute('aria-label', name + ' لصلاة ' + label);
+        button.onclick = () => chooseHomeMode(key, label, mode, name);
+        options.append(button);
+      });
+      box.append(options);
+    }
     $('#prayerTimes').append(box);
   });
+  renderAdhanModes();
   const hijri = today.date?.hijri;
   $('#hijriDate').textContent = hijri ? 'التاريخ الهجري: ' + hijri.day + ' ' + (hijri.month?.ar||hijri.month?.en||'') + ' ' + hijri.year + ' هـ' : '';
 }
@@ -728,9 +766,12 @@ function updateNextPrayer() {
 async function loadPrayerTimes() {
   if (!currentCoordinates()) return;
   try {
-    const today = new Date(), tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
-    prayerDays = await Promise.all([fetchPrayerDay(today),fetchPrayerDay(tomorrow)]);
+    const results = await Promise.allSettled(Array.from({length:10}, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return fetchPrayerDay(d); }));
+    const end = results.findIndex(r => r.status !== 'fulfilled');
+    prayerDays = results.slice(0, end < 0 ? 10 : end).map(r => r.value);
+    if (!prayerDays.length) throw results[0].reason;
     renderPrayerTimes(); updateNextPrayer();
+    loadRamadan(prayerDays[0].date?.hijri, currentCoordinates(), getMethod()).catch(()=>{});
     clearInterval(countdownTimer); countdownTimer=setInterval(updateNextPrayer,1000);
     if (localStorage.getItem('adhanEnabled') === 'true' && isNative) schedulePrayerNotifications().catch(()=>{});
   } catch (error) {
@@ -809,8 +850,8 @@ function getAdhanMode(prayerKey) {
   return getPrayerMode(prayerKey);
 }
 function renderAdhanModes() {
-  $$('.adhan-mode-row').forEach(row => {
-    const selected = getAdhanMode(row.dataset.prayerMode);
+  $$('.adhan-mode-row, #prayerTimes .prayer').forEach(row => {
+    const selected = getAdhanMode(row.dataset.prayerMode || row.dataset.prayer);
     row.querySelectorAll('button[data-mode]').forEach(button => {
       button.classList.toggle('selected', button.dataset.mode === selected);
       button.setAttribute('aria-pressed', String(button.dataset.mode === selected));
@@ -825,10 +866,21 @@ $$('.adhan-mode-row').forEach(row => row.querySelectorAll('button[data-mode]').f
     toast('تم اختيار طريقة التنبيه لصلاة ' + row.querySelector('b').textContent);
   });
 }));
+async function chooseHomeMode(key, label, mode, name) {
+  setPrayerMode(key, mode);
+  renderAdhanModes();
+  previewMode(mode);
+  if (mode !== 'silent') {
+    localStorage.setItem('adhanEnabled','true');
+    $('#adhanToggle').checked = true;
+  }
+  toast(label + ': ' + name);
+  if (isNative && localStorage.getItem('adhanEnabled') === 'true') await schedulePrayerNotifications().catch(()=>{});
+}
 async function cancelPrayerNotifications() {
   if (!isNative) return;
   const notifications=[];
-  for(let i=0;i<20;i++) notifications.push({id:88000+i});
+  for(let i=0;i<100;i++) notifications.push({id:88000+i});
   try { await LocalNotifications.cancel({notifications}); } catch {}
 }
 async function schedulePrayerNotifications() {
@@ -838,14 +890,14 @@ async function schedulePrayerNotifications() {
   if (permission.display!=='granted') { toast('لم يتم منح إذن الإشعارات'); $('#adhanToggle').checked=false; localStorage.setItem('adhanEnabled','false'); return; }
   const channelModes = [
     {id:'adhan-sound-v1',name:'الأذان الصوتي',sound:'adhan_omar_hisham.mp3',vibration:true},
-    {id:'adhan-vibrate-v1',name:'تنبيه الصلاة بالاهتزاز',sound:null,vibration:true},
-    {id:'adhan-silent-v1',name:'تنبيه الصلاة الصامت',sound:null,vibration:false}
+    {id:'adhan-vibrate-v2',name:'تنبيه الصلاة بالاهتزاز',sound:'silence.wav',vibration:true},
+    {id:'adhan-silent-v2',name:'تنبيه الصلاة الصامت',sound:null,vibration:false,importance:2}
   ];
   for (const channel of channelModes) {
     try {
       await LocalNotifications.createChannel({
         id:channel.id,name:channel.name,description:'اختيار طريقة التنبيه حسب الصلاة',
-        sound:channel.sound,importance:5,visibility:1,vibration:channel.vibration
+        sound:channel.sound,importance:channel.importance||5,visibility:1,vibration:channel.vibration
       });
     } catch (error) { console.warn('تعذر إعداد قناة التنبيه',channel.id,error); }
   }
@@ -862,7 +914,7 @@ async function schedulePrayerNotifications() {
       const at=timeOnDate(date,day.timings[prayer.key]);
       if (!at || at.getTime()<=Date.now()+15000) return;
       const mode=getAdhanMode(prayer.key);
-      const channelId=mode==='sound'?'adhan-sound-v1':mode==='vibrate'?'adhan-vibrate-v1':'adhan-silent-v1';
+      const channelId=mode==='sound'?'adhan-sound-v1':mode==='vibrate'?'adhan-vibrate-v2':'adhan-silent-v2';
       notifications.push({
         id:88000+index*10+prayerIndex,
         title:'حان وقت صلاة ' + prayer.label,
@@ -873,6 +925,13 @@ async function schedulePrayerNotifications() {
         extra:{prayer:prayer.key,date:apiDate(date),mode}
       });
     });
+  });
+  prayerDays.forEach((day,index) => {
+    if (Number(day.date?.hijri?.month?.number) !== 9) return;
+    const date = new Date(); date.setDate(date.getDate() + index);
+    const fajr = timeOnDate(date, day.timings.Fajr);
+    const at = fajr && new Date(fajr.getTime() - 45 * 60000);
+    if (at && at.getTime() > Date.now() + 15000) notifications.push({ id: 88005 + index * 10, title: 'وقت السحور', body: 'باقي 45 دقيقة على الفجر.', schedule: { at, allowWhileIdle: true } });
   });
   if (notifications.length) {
     const result=await LocalNotifications.schedule({notifications});
@@ -936,10 +995,9 @@ function renderCompass() {
   shownHeading = shownHeading === null ? target : shownHeading + ((((target - shownHeading) % 360) + 540) % 360 - 180) * 0.5;
   // Keep the compass rose north-up relative to the phone; place the Kaaba
   // at the outer edge in the actual Qibla direction, never in the center.
-  const relativeQibla = computeNeedleRotation(shownHeading, bearing);
   $('.compass-ring').style.transform = 'rotate(' + (-shownHeading) + 'deg)';
-  $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + relativeQibla + 'deg)';
-  $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + relativeQibla + 'deg) translateY(-94px) rotate(' + (-relativeQibla) + 'deg)';
+  $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg)';
+  $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg) translateY(-94px) rotate(' + (shownHeading - bearing) + 'deg)';
   const aligned = compassHeading !== null && Math.abs(((bearing - compassHeading + 540) % 360) - 180) < 4;
   if (aligned) $('#qiblaDegree').textContent = 'أنت الآن باتجاه القبلة ✓';
   else $('#qiblaDegree').textContent = 'اتجاه القبلة: ' + bearing.toFixed(1) + '°';

@@ -30,10 +30,11 @@ export function setPrayerMode(prayerName, mode) {
   saveModes(modes);
 }
 
-function previewMode(mode) {
+export function previewMode(mode) {
+  const wasPlaying = !adhanAudio.paused;
   adhanAudio.pause();
   adhanAudio.currentTime = 0;
-  if (mode === "sound") adhanAudio.play().catch(() => {});
+  if (mode === "sound") { if (!wasPlaying) adhanAudio.play().catch(() => {}); }
   else if (mode === "vibrate" && navigator.vibrate) navigator.vibrate([250, 120, 250]);
 }
 
