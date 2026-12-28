@@ -951,22 +951,25 @@ function getScreenOrientationAngle() {
 }
 function onDeviceOrientation(event) {
   let heading = null;
-  const screenAngle = getScreenOrientationAngle();
+  // Apple's webkitCompassHeading is already a compass azimuth (north-referenced);
+  // adding the screen rotation a second time breaks readings in some postures.
   if (typeof event.webkitCompassHeading === 'number' && Number.isFinite(event.webkitCompassHeading)) {
-    heading = normalizeDegrees(event.webkitCompassHeading + screenAngle);
+    heading = normalizeDegrees(event.webkitCompassHeading);
   } else if (typeof event.alpha === 'number' && Number.isFinite(event.alpha) && (event.absolute === true || event.type === 'deviceorientationabsolute')) {
-    heading = normalizeDegrees(360 - event.alpha + screenAngle);
+    // Browser fallback: use the absolute yaw and account for the screen's
+    // rotation only when the device is in a different display orientation.
+    heading = normalizeDegrees(360 - event.alpha + getScreenOrientationAngle());
   }
   if (heading === null) return;
   compassHeading = heading;
   if (compassWatchdog) clearTimeout(compassWatchdog);
-  $('#compassStatus').textContent = 'اتجاه الهاتف: ' + heading.toFixed(0) + '° · حرّك الهاتف ببطء على شكل رقم 8 لمعايرة المستشعر.';
-  $('#qiblaInfo').textContent = 'السهم يشير الآن إلى اتجاه مكة نسبةً إلى اتجاه الهاتف.';
+  $('#compassStatus').textContent = 'اتجاه الهاتف: ' + heading.toFixed(0) + '° · للحصول على قراءة أدق، ضع الهاتف مستويًا وحرّكه برفق على شكل 8 لمعايرة المستشعر.';
+  $('#qiblaInfo').textContent = 'اتجاه القبلة محسوب من موقعك، والبوصلة تصحح اتجاه السهم حسب الشمال المغناطيسي واتجاه الهاتف.';
   renderCompass();
 }
 $('#compassBtn').addEventListener('click', async () => {
   if (compassListenerActive) {
-    $('#compassStatus').textContent = compassHeading === null ? 'ما زلنا ننتظر قراءة مستشعر الاتجاه. أبقِ الهاتف أفقيًا.' : 'البوصلة تعمل. حرّك الهاتف ببطء على شكل رقم 8 عند الحاجة للمعايرة.';
+    $('#compassStatus').textContent = compassHeading === null ? 'ما زلنا ننتظر قراءة مستشعر الاتجاه. أبقِ الهاتف أفقيًا.' : 'البوصلة تعمل. يمكنك إمساك الهاتف واقفًا أو وضعه مستويًا؛ حرّكه على شكل 8 إذا كانت القراءة غير ثابتة.';
     return;
   }
   try {
@@ -978,7 +981,7 @@ $('#compassBtn').addEventListener('click', async () => {
         if (heading === null) return;
         compassHeading = heading;
         $('#compassStatus').textContent = 'اتجاه الهاتف: ' + heading.toFixed(0) + '° · إذا كانت القراءة غير مستقرة حرّك الهاتف ببطء على شكل رقم 8 للمعايرة.';
-        $('#qiblaInfo').textContent = 'السهم يوضح اتجاه مكة نسبةً إلى اتجاه الهاتف؛ أبقِ الهاتف أفقيًا.';
+        $('#qiblaInfo').textContent = 'اتجاه القبلة محسوب من موقعك. يمكن استخدام الهاتف واقفًا أو مستويًا؛ القراءة تتأثر بمعايرة المستشعر والمجال المغناطيسي.';
         renderCompass();
       });
       await CapgoCompass.startListening();
