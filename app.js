@@ -726,6 +726,7 @@ $('#saveSettings').addEventListener('click',async()=>{
   } else {
     localStorage.setItem('adhanEnabled','false');
     if (isNative) await cancelPrayerNotifications();
+    $('#adhanActiveBar').hidden=true;
   }
   toast('تم حفظ الإعدادات');
 });
