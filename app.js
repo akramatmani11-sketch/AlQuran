@@ -301,7 +301,7 @@ function renderAyahs(title, subtitle, ayahs) {
     if (group.pageNo && group.pageNo >= 1 && group.pageNo <= 604) {
       const imageFrame = htmlNode('div','mushaf-scan-frame');
       const image = htmlNode('img','mushaf-scan');
-      const pageFile = String(group.pageNo).padStart(3,'0') + '.jpg';
+      const pageFile = String(group.pageNo).padStart(3,'0') + '.png';
       image.src = './mushaf/' + pageFile;
       image.alt = 'صورة الصفحة ' + group.pageNo + ' من مصحف المدينة النبوية، رواية حفص';
       image.loading = index === 0 ? 'eager' : 'lazy';
