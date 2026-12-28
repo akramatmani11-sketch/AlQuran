@@ -1,4 +1,4 @@
-const SHELL_CACHE='alquran-shell-v5';
+const SHELL_CACHE='alquran-shell-v6';
 const DATA_CACHE='alquran-offline-v1';
 const SHELL_FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./quran-offline.json','./adhan_omar_hisham.mp3'];
 async function precacheApplicationShell(){
@@ -27,5 +27,6 @@ self.addEventListener('fetch',event=>{
  const request=event.request;if(request.method!=='GET')return;const url=new URL(request.url);
  if(url.origin===self.location.origin){event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok)caches.open(SHELL_CACHE).then(cache=>cache.put(request,response.clone()));return response;})));return;}
  if(url.hostname==='api.alquran.cloud')event.respondWith(cacheFirst(request).catch(()=>new Response(JSON.stringify({code:503,status:'OFFLINE',data:null}),{headers:{'Content-Type':'application/json'},status:503})));
+ if(url.hostname==='raw.githubusercontent.com' && url.pathname.startsWith('/akram-seid/quran-hd-images/main/images/'))event.respondWith(cacheFirst(request).catch(()=>new Response('',{status:504})));
  if(url.hostname==='api.aladhan.com')event.respondWith(networkFirst(request).catch(()=>new Response(JSON.stringify({code:503,status:'OFFLINE',data:null}),{headers:{'Content-Type':'application/json'},status:503})));
 });
