@@ -13,6 +13,7 @@ on:
       - 'vite.config.js'
       - 'public/**'
       - '*.png'
+      - 'assets/**'
       - 'scripts/**'
       - '.github/workflows/android-apk.yml'
 
@@ -38,7 +39,7 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Verify custom launcher image and adhan audio exist
         run: |
-          test -s a_highly_polished_colorful_islamic_app_style_illu.png || { echo 'Missing Android launcher icon PNG'; exit 1; }
+          test -s assets/icon.png || { echo 'Missing user-provided launcher icon'; exit 1; }
           test -s public/adhan_omar_hisham.mp3 || { echo 'Missing bundled adhan MP3'; exit 1; }
           file public/adhan_omar_hisham.mp3
       - name: Install dependencies
@@ -47,11 +48,11 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
-      - name: Apply Quran and prayer-times app icon to Android launcher
+      - name: Apply user-provided app icon to Android launcher
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-          ICON="a_highly_polished_colorful_islamic_app_style_illu.png"
+          ICON="assets/icon.png"
           for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
             density="${spec%%:*}"
             size="${spec##*:}"
