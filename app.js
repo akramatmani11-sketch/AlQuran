@@ -371,6 +371,7 @@ function showMushafPage(index, animate = true) {
   $('#mushafNextPage').disabled = nextIndex === pages.length - 1 && (currentMode !== 'surah' || currentSurah === 114);
   $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
 }
+$('#mushafMenuButton').addEventListener('click', event => { event.stopPropagation(); $('#mushafToolbar').classList.toggle('mushaf-controls-hidden'); });
 $('#mushafToolbar').addEventListener('click', event => event.stopPropagation());
 $('#mushafIndexPanel').addEventListener('click', event => event.stopPropagation());
 $('#quranContent').addEventListener('click', event => {
