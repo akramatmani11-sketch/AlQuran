@@ -72,6 +72,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/res/raw
           cp public/adhan_omar_hisham.mp3 android/app/src/main/res/raw/adhan_omar_hisham.mp3
+          python3 -c "import wave; w=wave.open('android/app/src/main/res/raw/silence.wav','wb'); w.setparams((1,2,8000,0,'NONE','NONE')); w.writeframes(bytes(1600))"
       - name: Add exact alarm permission
         run: node scripts/patch-android-manifest.mjs
       - name: Sync Capacitor
