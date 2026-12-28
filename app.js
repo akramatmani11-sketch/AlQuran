@@ -93,6 +93,8 @@ function navigate(page) {
 }
 function setQuranMode(mode) {
   quranDisplayMode = mode === 'audio' ? 'audio' : 'reading';
+  $('#quran').classList.toggle('mushaf-fullscreen', quranDisplayMode === 'reading');
+  $('#mushafToolbar').classList.toggle('mushaf-controls-hidden', quranDisplayMode === 'reading');
   $('#quran').classList.toggle('audio-mode', quranDisplayMode === 'audio');
   $('#quranModeLabel').textContent = quranDisplayMode === 'audio' ? 'وضع الاستماع · القرآن المسموع' : 'وضع القراءة · المصحف الشريف';
   $('#surahPickerLabel').firstChild.textContent = quranDisplayMode === 'audio' ? 'اختر السورة للاستماع' : 'السورة';
@@ -361,6 +363,8 @@ function renderAyahs(title, subtitle, ayahs) {
   showMushafPage(Math.max(0, Math.min(restorePage, groups.length - 1)), false);
   root.style.setProperty('--ayah-font',ayahFontSize+'px');
   renderBookmarks();
+  $('#quran').classList.toggle('mushaf-fullscreen', quranDisplayMode === 'reading');
+  $('#mushafToolbar').classList.add('mushaf-controls-hidden');
 }
 function showMushafPage(index, animate = true) {
   const pages = $$('#quranContent .mushaf-page');
@@ -381,6 +385,12 @@ function showMushafPage(index, animate = true) {
   $('#mushafNextPage').disabled = nextIndex === pages.length - 1;
   $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
 }
+$('#mushafToolbar').addEventListener('click', event => event.stopPropagation());
+$('#mushafIndexPanel').addEventListener('click', event => event.stopPropagation());
+$('#quranContent').addEventListener('click', event => {
+  if (quranDisplayMode !== 'reading' || event.target.closest('button,select,input,label')) return;
+  $('#mushafToolbar').classList.toggle('mushaf-controls-hidden');
+});
 $('#mushafPrevPage').addEventListener('click', () => {
   if (mushafPageIndex > 0) { const next = mushafPageIndex - 1; showMushafPage(next); }
 });
