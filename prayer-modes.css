@@ -38,3 +38,13 @@
   border-color: #0f766e;
   background: rgba(15, 118, 110, 0.15);
 }
+
+/* Integrated styles for the Quran app's live prayer-alert settings. */
+.adhan-mode-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #e0d5bf}
+.adhan-mode-row>b{font-size:13px;color:#303a27;min-width:46px}
+.adhan-mode-row .adhan-mode-options{display:flex;gap:6px}
+.adhan-mode-row .adhan-mode-options button{display:grid;place-items:center;width:42px;height:39px;border:1px solid #cfc5ad;border-radius:12px;background:#e8dcc7;font-size:19px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+.adhan-mode-row .adhan-mode-options button:active{transform:scale(.95)}
+.adhan-mode-row .adhan-mode-options button.selected,.adhan-mode-row .adhan-mode-options button.active{background:#606c38;border-color:#c08e3a;box-shadow:0 0 0 2px #c08e3a30;color:#fff}
+.adhan-mode-row button:focus-visible,.mode-btn:focus-visible{outline:3px solid #c08e3a;outline-offset:2px}
+@media(max-width:360px){.adhan-mode-row .adhan-mode-options button{width:37px;height:36px;font-size:17px}.adhan-mode-row{gap:6px}}
