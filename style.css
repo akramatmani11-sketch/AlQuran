@@ -160,3 +160,20 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
 }
 #quran:not(.audio-mode) .mushaf-page { min-height:calc(100dvh - 150px); margin:0 auto 16px; }
 #quran:not(.audio-mode) .quran-content { margin-top:0; }
+
+
+/* Per-prayer adhan controls: accessible sound / vibration / silent segmented buttons. */
+.adhan-modes{margin:14px 0;padding:14px;background:#f6eddc;border:1px solid #cfc5ad;border-radius:18px}
+.adhan-modes-head{display:grid;gap:4px;margin-bottom:12px;color:#414d2c}
+.adhan-modes-head b{font-size:13px}.adhan-modes-head small{font-size:10px;color:#78806a;line-height:1.7}
+.adhan-mode-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #e0d5bf}
+.adhan-mode-row>b{font-size:13px;color:#303a27;min-width:46px}
+.adhan-mode-options{display:flex;gap:6px}
+.adhan-mode-options button{display:grid;place-items:center;width:42px;height:39px;border:1px solid #cfc5ad;border-radius:12px;background:#e8dcc7;font-size:19px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+.adhan-mode-options button:active{transform:scale(.95)}
+.adhan-mode-options button.selected{background:#606c38;border-color:#c08e3a;box-shadow:0 0 0 2px #c08e3a30;color:#fff}
+.adhan-modes>.small-note{font-size:10px;line-height:1.8;margin:12px 0 0}
+.adhan-active-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;margin:12px 0;background:#d4dfc9;border:1px solid #bac8ad;border-radius:15px;color:#414d2c;font-size:11px;font-weight:800}
+.adhan-active-bar button{padding:9px 12px;border:0;border-radius:10px;background:#606c38;color:#f6eddc;font:inherit}
+#adhanActiveBar[hidden]{display:none!important}
+@media(max-width:360px){.adhan-mode-options button{width:37px;height:36px;font-size:17px}.adhan-mode-row{gap:6px}}
