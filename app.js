@@ -2,6 +2,9 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
 import { CapgoCompass } from '@capgo/capacitor-compass';
+import { getQiblaBearing, computeNeedleRotation } from './qibla.js';
+import { getPrayerMode, setPrayerMode } from './prayer-modes.js';
+import './prayer-modes.css';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -803,8 +806,7 @@ $('#saveSettings').addEventListener('click',async()=>{
   toast('تم حفظ الإعدادات');
 });
 function getAdhanMode(prayerKey) {
-  const mode = localStorage.getItem('adhanMode_' + prayerKey);
-  return ['sound','vibrate','silent'].includes(mode) ? mode : 'sound';
+  return getPrayerMode(prayerKey);
 }
 function renderAdhanModes() {
   $$('.adhan-mode-row').forEach(row => {
@@ -817,7 +819,7 @@ function renderAdhanModes() {
 }
 $$('.adhan-mode-row').forEach(row => row.querySelectorAll('button[data-mode]').forEach(button => {
   button.addEventListener('click', () => {
-    localStorage.setItem('adhanMode_' + row.dataset.prayerMode, button.dataset.mode);
+    setPrayerMode(row.dataset.prayerMode, button.dataset.mode);
     renderAdhanModes();
     if (localStorage.getItem('adhanEnabled') === 'true' && isNative) schedulePrayerNotifications().catch(()=>{});
     toast('تم اختيار طريقة التنبيه لصلاة ' + row.querySelector('b').textContent);
@@ -907,10 +909,7 @@ function calculateQibla() {
   const coords = currentCoordinates();
   const latitude = Number(coords?.lat), longitude = Number(coords?.lon);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
-  const lat = latitude * Math.PI / 180, lon = longitude * Math.PI / 180;
-  const kaabaLat = 21.4225 * Math.PI / 180, kaabaLon = 39.8262 * Math.PI / 180;
-  const deltaLon = kaabaLon - lon;
-  return normalizeDegrees(Math.atan2(Math.sin(deltaLon), Math.cos(lat) * Math.tan(kaabaLat) - Math.sin(lat) * Math.cos(deltaLon)) * 180 / Math.PI);
+  return getQiblaBearing(latitude, longitude);
 }
 function refreshQibla() {
   const bearing = calculateQibla();
@@ -937,7 +936,7 @@ function renderCompass() {
   shownHeading = shownHeading === null ? target : shownHeading + ((((target - shownHeading) % 360) + 540) % 360 - 180) * 0.5;
   // Keep the compass rose north-up relative to the phone; place the Kaaba
   // at the outer edge in the actual Qibla direction, never in the center.
-  const relativeQibla = normalizeDegrees(bearing - shownHeading);
+  const relativeQibla = computeNeedleRotation(shownHeading, bearing);
   $('.compass-ring').style.transform = 'rotate(' + (-shownHeading) + 'deg)';
   $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + relativeQibla + 'deg)';
   $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + relativeQibla + 'deg) translateY(-94px) rotate(' + (-relativeQibla) + 'deg)';
