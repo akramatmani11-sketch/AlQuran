@@ -338,6 +338,10 @@ $('#mushafSearchToggle').addEventListener('click', () => {
   const row = $('.search-row'); row.hidden = !row.hidden;
   if (!row.hidden) $('#quranSearch').focus();
 });
+$('#mushafIndexToggle').addEventListener('click', () => {
+  const panel = $('#mushafIndexPanel'); panel.hidden = !panel.hidden;
+  if (!panel.hidden) panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
 $('#mushafBookmarkToggle').addEventListener('click', () => {
   $('.saved-section').scrollIntoView({behavior:'smooth',block:'start'});
 });
