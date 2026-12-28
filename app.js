@@ -306,7 +306,7 @@ function renderAyahs(title, subtitle, ayahs) {
     const page = htmlNode('article','mushaf-page mushaf-image-page');
     page.dataset.printedPage = group.pageNo || '';
     const firstAyah = group.items[0];
-    page.dataset.ayahs = JSON.stringify(group.items.map(a => [a.surah?.number || currentSurah, a.numberInSurah]));
+    page.dataset.ayahs = JSON.stringify(group.items.map(a => [a.surah?.number || currentSurah, a.numberInSurah, a.number]));
     const lastAyah = group.items[group.items.length - 1];
     const surahLabel = firstAyah.surah?.name || getSurahMetadata(currentSurah).name;
 
@@ -931,7 +931,7 @@ async function schedulePrayerNotifications() {
     const date = new Date(); date.setDate(date.getDate() + index);
     const fajr = timeOnDate(date, day.timings.Fajr);
     const at = fajr && new Date(fajr.getTime() - 45 * 60000);
-    if (at && at.getTime() > Date.now() + 15000) notifications.push({ id: 88005 + index * 10, title: 'وقت السحور', body: 'باقي 45 دقيقة على الفجر.', schedule: { at, allowWhileIdle: true } });
+    if (at && at.getTime() > Date.now() + 15000) notifications.push({ id: 89010 + index, title: 'وقت السحور', body: 'باقي 45 دقيقة على الفجر.', schedule: { at, allowWhileIdle: true } });
   });
   if (notifications.length) {
     const result=await LocalNotifications.schedule({notifications});
