@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - 'app.js'
+      - 'qibla.js'
+      - 'prayer-modes.js'
+      - 'prayer-modes.html'
+      - 'prayer-modes.css'
       - 'index.html'
       - 'style.css'
       - 'package.json'
