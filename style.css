@@ -233,3 +233,10 @@ body:has(#quran.mushaf-fullscreen.active) main{max-width:none;margin:0;padding:0
 #quran.mushaf-fullscreen.active .mushaf-scan-zoom{overflow:hidden;max-height:none}
 #quran.mushaf-fullscreen.active .mushaf-scan-zoom .mushaf-scan{max-height:none;margin:0}
 #quran.mushaf-fullscreen.active .mushaf-fallback-text{height:100%;overflow:auto;padding:24px 18px;line-height:2.3}
+
+
+/* Quran reader controls: a small top-corner menu handle that never covers verses. */
+#quran.mushaf-fullscreen.active > .mushaf-menu-button{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;z-index:140;width:38px;height:38px;display:grid;place-items:center;border:1px solid #cdb98e;border-radius:12px;background:#f7efd9ed;color:#606c38;font-size:25px;font-weight:800;line-height:1;box-shadow:0 4px 14px #24241420;backdrop-filter:blur(10px);cursor:pointer}
+#quran.mushaf-fullscreen.active > .mushaf-toolbar{left:auto;right:10px;transform:none;top:calc(env(safe-area-inset-top,0px) + 54px);margin:0;justify-content:flex-start}
+#quran.mushaf-fullscreen.active > .mushaf-toolbar.mushaf-controls-hidden{transform:translateY(-10px)}
+@media(max-width:420px){#quran.mushaf-fullscreen.active > .mushaf-toolbar{left:8px;right:8px;width:auto;max-width:none;gap:5px;padding:6px}#quran.mushaf-fullscreen.active > .mushaf-toolbar button{width:31px;height:31px;font-size:18px}#quran.mushaf-fullscreen.active > .mushaf-toolbar span{min-width:55px}}
