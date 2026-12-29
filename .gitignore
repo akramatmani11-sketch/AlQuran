@@ -1,0 +1,10 @@
+node_modules/
+dist/
+android/
+public/mushaf/
+*.jks
+*.keystore
+*.apk
+*.aab
+key/
+.DS_Store

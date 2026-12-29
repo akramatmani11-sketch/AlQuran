@@ -13,12 +13,12 @@ on:
       - 'prayer-modes.html'
       - 'prayer-modes.css'
       - 'index.html'
+      - 'privacy.html'
       - 'style.css'
       - 'package.json'
       - 'capacitor.config.json'
       - 'vite.config.js'
       - 'public/**'
-      - '*.png'
       - 'assets/**'
       - 'scripts/**'
       - '.github/workflows/android-apk.yml'
@@ -45,7 +45,7 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Verify custom launcher image and adhan audio exist
         run: |
-          test -s assets/icon.png || { echo 'Missing user-provided launcher icon'; exit 1; }
+          test -s assets/icon.png || { echo 'Missing launcher icon'; exit 1; }
           test -s public/adhan_omar_hisham.mp3 || { echo 'Missing bundled adhan MP3'; exit 1; }
           file public/adhan_omar_hisham.mp3
       - name: Install dependencies
@@ -53,29 +53,47 @@ jobs:
       - name: Download and bundle all 604 Mushaf pages for offline use
         run: node scripts/download-mushaf-pages.mjs
       - name: Build web assets
-        run: npm run build
+        run: |
+          npm run build
+          test -s dist/index.html || { echo 'Missing dist/index.html'; exit 1; }
+          test -s dist/privacy.html || { echo 'Missing dist/privacy.html'; exit 1; }
       - name: Generate Android project
         run: npx cap add android
-      - name: Apply user-provided app icon to Android launcher
+      - name: Apply app icon and Android adaptive launcher icons
         run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick > /dev/null
           ICON="assets/icon.png"
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          for spec in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
-            density="${spec%%:*}"
-            size="${spec##*:}"
+          for spec in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+            IFS=':' read -r density size fgsize <<< "$spec"
             dir="android/app/src/main/res/mipmap-${density}"
             mkdir -p "$dir"
-            convert "$ICON" -resize "${size}x${size}" -gravity center -background none -extent "${size}x${size}" "$dir/ic_launcher.png"
+            convert "$ICON" -resize "${size}x${size}" -gravity center -background "#082821" -extent "${size}x${size}" "$dir/ic_launcher.png"
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            inner=$(( fgsize * 86 / 100 ))
+            convert "$ICON" -resize "${inner}x${inner}" -gravity center -background "#082821" -extent "${fgsize}x${fgsize}" "$dir/ic_launcher_foreground.png"
           done
+          mkdir -p android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/values/ic_launcher_background.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#082821</color>
+          </resources>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
       - name: Bundle custom adhan notification sound
         run: |
           mkdir -p android/app/src/main/res/raw
           cp public/adhan_omar_hisham.mp3 android/app/src/main/res/raw/adhan_omar_hisham.mp3
           python3 -c "import wave; w=wave.open('android/app/src/main/res/raw/silence.wav','wb'); w.setparams((1,2,8000,0,'NONE','NONE')); w.writeframes(bytes(1600))"
-      - name: Add exact alarm permission
+      - name: Patch AndroidManifest permissions and security policy
         run: node scripts/patch-android-manifest.mjs
       - name: Sync Capacitor
         run: npx cap sync android

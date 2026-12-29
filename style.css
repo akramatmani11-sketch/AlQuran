@@ -260,3 +260,120 @@ body:has(#quran.mushaf-fullscreen.active) main{max-width:none;margin:0;padding:0
 .qibla-actions{margin:12px 0 8px}.qibla-actions .primary-btn{background:linear-gradient(135deg,#174a35,#0e3025);box-shadow:0 4px 0 #092319;border:1px solid #c7a15b;color:#f7e7b9}.qibla-actions .soft-btn{border:1px solid #bba16c;background:#f6edda;color:#174a35;border-radius:14px;font-weight:800}
 #compassStatus{background:#173e31;color:#ead7a3!important;border:1px solid #c4a15d;border-radius:14px;padding:11px 13px;text-align:center;font-size:10px!important;line-height:1.8}
 @media(max-width:410px){.compass{width:245px;height:245px}.compass-ring .north{top:8px!important}.compass-ring .south{bottom:8px!important}#needle{height:85px!important}#kaabaMarker img{width:65px;height:65px}#kaabaMarker{width:72px!important;height:82px!important}}
+
+/* ===== Edge-to-edge safe-area support (Android 15/16, targetSdk 36) ===== */
+.topbar{height:auto;min-height:68px;padding:calc(10px + env(safe-area-inset-top,0px)) max(18px,calc((100vw - 760px)/2)) 10px}
+body{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+.privacy-page{padding-top:calc(18px + env(safe-area-inset-top,0px))}
+
+/* ===== Friday Surah Al-Kahf banner ===== */
+.friday-banner{width:100%;display:flex;align-items:center;gap:12px;text-align:right;margin:0 0 14px;padding:13px 16px;border:1px solid #c9a65c;border-radius:18px;background:linear-gradient(125deg,#173e31,#265441);color:#f7ecd2;box-shadow:0 8px 20px #153f2b1f;transition:transform .14s}
+.friday-banner:active{transform:scale(.98)}
+.friday-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#ffffff1c;color:#ecd086;font-size:18px;flex-shrink:0}
+.friday-copy{flex:1;display:grid;gap:2px}
+.friday-copy b{font-size:13px;font-weight:800;color:#fff7e3}
+.friday-copy small{font-size:10px;color:#d6e4dc}
+.friday-arrow{font-size:18px;color:#ecd086;font-weight:700}
+
+/* ===== 5-prayer daily tracker ===== */
+.prayer-tracker{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.prayer-tracker-head{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:8px;font-weight:700}
+.prayer-tracker-head span{color:var(--green);font-variant-numeric:tabular-nums}
+.prayer-tracker-pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.prayer-pill{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:10px;padding:7px 2px;font-size:10px;font-weight:700;text-align:center;transition:background .15s,color .15s,border-color .15s,transform .1s}
+.prayer-pill:active{transform:scale(.95)}
+.prayer-pill.done{background:var(--green);border-color:var(--gold);color:#f6eddc}
+
+/* ===== Daily Ayah Card ===== */
+.daily-ayah-card{margin:14px 0;padding:17px 16px;border-radius:21px;background:var(--white);border:1px solid var(--line);border-right:4px solid var(--gold);box-shadow:var(--shadow)}
+.daily-ayah-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.daily-ayah-head span{font-size:12px;font-weight:800;color:var(--gold)}
+.daily-ayah-head small{font-size:10px;color:var(--muted);font-weight:700}
+.daily-ayah-text{font-family:'Amiri',serif;font-size:21px;line-height:2.05;color:var(--ink);text-align:center;margin:8px 0 13px}
+.daily-ayah-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.daily-ayah-actions .soft-btn{padding:8px 13px;font-size:11px}
+
+/* ===== Mushaf Toolbar & Jump-to-page ===== */
+#quran.mushaf-fullscreen.active > .mushaf-toolbar button#mushafTafsirBtn{width:auto;padding:0 10px;font-size:12px;font-family:'Cairo',sans-serif;font-weight:800;background:#606c38;color:#f6eddc}
+.page-jump-row{grid-column:1 / -1;display:grid;gap:5px;padding-top:6px;border-top:1px dashed var(--line)}
+.page-jump-row label{font-size:10px;color:var(--muted);font-weight:700}
+.page-jump-controls{display:flex;gap:8px}
+.page-jump-controls input{flex:1;min-width:0}
+.page-jump-controls .primary-btn{padding:9px 14px;white-space:nowrap}
+
+/* ===== Audio auto-next ===== */
+.audio-auto-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin:0 0 10px;font-weight:700;cursor:pointer}
+.audio-auto-row input{width:16px;height:16px;accent-color:var(--green)}
+
+/* ===== 4-tab Adhkar bar ===== */
+.adhkar-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.adhkar-tabs button{padding:9px 4px;font-size:11px;white-space:nowrap}
+.adhkar-progress{gap:10px}
+.adhkar-progress span{white-space:nowrap;flex-shrink:0}
+
+/* ===== Active prayer card icon contrast ===== */
+.prayer.next .home-modes button{opacity:.82;background:#f6eddcdd}
+.prayer.next .home-modes button.selected{opacity:1;background:#fffaf0}
+
+/* ===== Tasbih stats ===== */
+.tasbih-stats{display:flex;justify-content:center;gap:10px;margin:-4px 0 12px;flex-wrap:wrap}
+.tasbih-stats span{font-size:11px;font-weight:700;color:var(--green);background:var(--green3);padding:5px 11px;border-radius:99px;font-variant-numeric:tabular-nums}
+
+/* ===== Qibla distance & alignment glow ===== */
+.qibla-distance{font-size:11px!important;font-weight:700;color:#174a35!important;margin:4px 0 6px!important}
+.compass.compass-aligned{box-shadow:0 0 0 5px #22c55e66,0 15px 34px #0b594940!important;transition:box-shadow .25s ease}
+
+/* ===== True OLED-friendly Dark Mode (replaces filter:invert hack) ===== */
+html.night{
+  --green:#7c9a59;
+  --green2:#98b674;
+  --green3:#1f3228;
+  --gold:#d8b35e;
+  --ink:#ece5d5;
+  --muted:#9aa99e;
+  --paper:#0d1915;
+  --line:#243831;
+  --white:#14251f;
+  --shadow:0 10px 28px #00000048;
+  color-scheme:dark;
+}
+html.night body{background:var(--paper);color:var(--ink)}
+html.night .topbar,html.night .bottom-nav{background:#0f1f19f0;border-color:var(--line)}
+html.night .brand strong{color:var(--ink)}
+html.night .icon-btn,html.night .back{background:#1b3028;color:var(--gold)}
+html.night .install-btn,html.night .primary-btn{background:#2d523d;color:#f6eddc}
+html.night .hero{background:linear-gradient(135deg,#0c261f 0%,#14382c 55%,#1d2e22 100%);border:1px solid #2a4a3c}
+html.night .light-btn{background:#e8dcc7;color:#163026}
+html.night .prayer-card,html.night .audio-panel,html.night .quran-content,html.night .tasbih-card,html.night .qibla-card,html.night .settings-list,html.night .about-card,html.night .feature,html.night .dhikr,html.night .privacy-card,html.night .daily-ayah-card,html.night .bookmark-item,html.night .search-results,html.night .ayah-card{background:var(--white);border-color:var(--line);color:var(--ink)}
+html.night .prayer{background:#1a2f28;color:var(--ink)}
+html.night .prayer.next{background:#2a5540;border-color:var(--gold);color:#fff}
+html.night .prayer-pill{background:#1a2f28;border-color:var(--line);color:var(--muted)}
+html.night .prayer-pill.done{background:#2f5e44;border-color:var(--gold);color:#fff}
+html.night .feature-icon,html.night .audio-symbol,html.night .ayah-number,html.night .ayah-actions button,html.night .bookmark-item button,html.night .tabs,html.night .quran-mode-header,html.night .offline-quran-banner,html.night .quote,html.night .adhan-active-bar{background:#1c3129;border-color:var(--line);color:var(--ink)}
+html.night .tabs button.active{background:#2a4539;color:#f7ecd2}
+html.night .quran-mode-header .text-btn,html.night .soft-btn{background:#1a2e27;border-color:var(--line);color:#e2d7be}
+html.night .reader-selects select,html.night .reader-tools select,html.night .search-row select,html.night .settings-list select,html.night .settings-list input,html.night .search-row input,html.night .reciter-label select,html.night .tasbih-choice select,html.night .goal-line select{background:#0f1d18;border-color:var(--line);color:var(--ink)}
+html.night .setting-toggle,html.night .adhan-modes,html.night .home-modes button,html.night .search-result{background:#192c25;border-color:var(--line);color:var(--ink)}
+html.night .adhan-mode-row{border-color:var(--line)}
+html.night .adhan-mode-row>b,html.night .adhan-modes-head,html.night .dhikr p,html.night .tasbih-card>p,html.night .privacy-card p,html.night .privacy-card li,html.night .choice-card h2,html.night .choice-option{color:var(--ink)}
+html.night .adhan-mode-options button{background:#0f1d18;border-color:var(--line)}
+html.night .adhan-mode-options button.selected{background:#2f5e44;border-color:var(--gold)}
+html.night .count-btn{background:#2b5540;border-color:#1e3a2d;box-shadow:0 7px 0 #091410}
+html.night .reset-btn{background:#2a2520;color:#e0b79d}
+html.night .choice-card{background:#14251f;border-color:var(--gold)}
+html.night .choice-option{background:#1a2f28;border-color:var(--line)}
+html.night .choice-close,html.night .choice-icon{background:#1f382e;color:var(--gold)}
+html.night .bottom-nav button{color:#81968b}
+html.night .bottom-nav button.active{color:var(--gold)}
+html.night .qibla-card{background:radial-gradient(ellipse at 50% 25%,#1a352b 0%,#12251e 55%,#0c1914 100%);border-color:#7d6636}
+html.night .qibla-summary h2,html.night .qibla-distance{color:#f3e3ba!important}
+html.night .qibla-summary p{color:#a8b5ab!important}
+html.night .qibla-actions .soft-btn{background:#1c3229;border-color:#8a723e;color:#f3e3ba}
+html.night #quran.mushaf-fullscreen.active,html.night #quran.mushaf-fullscreen.active .mushaf-image-page,html.night #quran.mushaf-fullscreen.active .mushaf-scan-frame{background:#101614}
+html.night #quran.mushaf-fullscreen.active .mushaf-scan{filter:invert(.92) hue-rotate(180deg) brightness(.9);background:#fff}
+html.night #quran.mushaf-fullscreen.active > .mushaf-menu-button,html.night #quran.mushaf-fullscreen.active > .mushaf-toolbar,html.night #quran.mushaf-fullscreen.active > .mushaf-index-panel:not([hidden]),html.night #quran.mushaf-fullscreen.active > .search-row:not([hidden]),html.night #quran.mushaf-fullscreen.active > #searchResults:not([hidden]){background:#14211cf2;border-color:#3a4f44;color:var(--ink)}
+html.night #quran.mushaf-fullscreen.active > .mushaf-toolbar button{background:#1f332b;color:var(--ink)}
+html.night #quran.mushaf-fullscreen.active > .mushaf-toolbar span{color:var(--gold)}
+html.night .privacy-card h2,html.night .about-card a,html.night .privacy-card a,html.night .back-link{color:var(--gold)}
+html.night .toast{background:#234635;color:#f7ecd2;border:1px solid #d8b35e55}
+

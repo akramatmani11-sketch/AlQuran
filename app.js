@@ -3,7 +3,7 @@ import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Geolocation } from '@capacitor/geolocation';
 import { CapgoCompass } from '@capgo/capacitor-compass';
-import { getQiblaBearing } from './qibla.js';
+import { getQiblaBearing, getDistanceToKaabaKm } from './qibla.js';
 import { getPrayerMode, setPrayerMode, previewMode } from './prayer-modes.js';
 import './prayer-modes.css';
 import { loadRamadan } from './ramadan.js';
@@ -36,7 +36,35 @@ let activeDhikrType = 'morning';
 let quranDisplayMode = 'reading';
 let selectedMushafAyah = null;
 let bundledQuran = null;
+let wakeLock = null;
 let mushafPageIndex = 0;
+let suppressNextRestore = false;
+
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || wakeLock) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch {}
+}
+async function releaseWakeLock() {
+  if (!wakeLock) return;
+  try { await wakeLock.release(); } catch {}
+  wakeLock = null;
+}
+
+function stopCompassListening() {
+  if (!compassListenerActive) return;
+  if (compassWatchdog) { clearTimeout(compassWatchdog); compassWatchdog = null; }
+  if (isNative) {
+    try { compassNativeListener?.remove?.(); } catch {}
+    compassNativeListener = null;
+    CapgoCompass.stopListening?.().catch(() => {});
+  } else {
+    window.removeEventListener('deviceorientationabsolute', onDeviceOrientation, true);
+    window.removeEventListener('deviceorientation', onDeviceOrientation, true);
+  }
+  compassListenerActive = false;
+  const btn = $('#compassBtn');
+  if (btn) btn.textContent = 'تفعيل بوصلة الجهاز';
+}
 
 function toast(message) {
   const node = $('#toast');
@@ -89,10 +117,16 @@ async function cachedResponse(url) {
   try { return await caches.match(new Request(url)); } catch { return null; }
 }
 function navigate(page) {
+  const prevPage = $('.page.active')?.id;
+  if (prevPage === 'qibla' && page !== 'qibla') stopCompassListening();
+  if (prevPage === 'quran' && page !== 'quran') releaseWakeLock();
   $$('.page').forEach(section => section.classList.toggle('active', section.id === page));
   $$('[data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (page === 'quran' && !surahList.length) loadSurahs();
+  if (page === 'quran') {
+    if (!surahList.length) loadSurahs();
+    if (quranDisplayMode === 'reading') requestWakeLock();
+  }
   if (page === 'adhkar') renderAdhkar(activeDhikrType);
   if (page === 'qibla') refreshQibla();
   if (page === 'settings') syncSettingsForm();
@@ -126,9 +160,17 @@ $('#chooseReading').addEventListener('click', () => {
   setQuranMode('reading'); closeQuranChoice(); navigate('quran');
 });
 if (window.Capacitor?.isNativePlatform?.()) App.addListener('backButton', () => {
-  const overlay = $('#tafsirBox:not([hidden])') || $('#quranChoice');
-  if (overlay && !overlay.hidden) overlay.hidden = true;
-  else if ($('.page.active')?.id !== 'home') navigate('home');
+  const tafsir = $('#tafsirBox');
+  if (tafsir && !tafsir.hidden) { tafsir.hidden = true; return; }
+  const choice = $('#quranChoice');
+  if (choice && !choice.hidden) { choice.hidden = true; return; }
+  const idxPanel = $('#mushafIndexPanel');
+  if (idxPanel && !idxPanel.hidden) { idxPanel.hidden = true; return; }
+  const searchRow = $('.search-row');
+  if (searchRow && !searchRow.hidden && $('.page.active')?.id === 'quran') {
+    searchRow.hidden = true; $('#searchResults').hidden = true; return;
+  }
+  if ($('.page.active')?.id !== 'home') navigate('home');
   else App.exitApp();
 });
 $$('.back').forEach(button => button.addEventListener('click', () => navigate('home')));
@@ -140,7 +182,7 @@ function updateHomeDate() {
 function getLastRead() { return parseJSON(localStorage.getItem('alquranLastRead'), null); }
 function updateContinueButton() {
   const saved = getLastRead();
-  $('#continueBtn').textContent = saved ? 'متابعة ' + (saved.surahName || 'القراءة') + ' — الآية ' + saved.ayahInSurah + '  ←' : 'ابدأ قراءة القرآن  ←';
+  $('#continueBtn').textContent = saved ? 'متابعة ' + (saved.surahName || 'القراءة') + (saved.printedPage ? ' — ص ' + saved.printedPage : ' — الآية ' + saved.ayahInSurah) + '  ←' : 'ابدأ قراءة القرآن  ←';
 }
 function saveLastRead(ayah) {
   const saved = {
@@ -148,6 +190,7 @@ function saveLastRead(ayah) {
     surahNumber: ayah.surah ? ayah.surah.number : currentSurah,
     surahName: ayah.surah ? ayah.surah.name : (surahList[currentSurah-1]?.name || ''),
     ayahInSurah: ayah.numberInSurah,
+    printedPage: ayah.page || null,
     text: ayah.text,
     savedAt: Date.now()
   };
@@ -157,19 +200,56 @@ function saveLastRead(ayah) {
 }
 function scrollToAyah(globalNumber) {
   requestAnimationFrame(() => {
+    const pages = $$('#quranContent .mushaf-page');
+    // Scanned Mushaf mode: locate the printed page containing globalNumber via data-ayahs
+    const pageIndex = pages.findIndex(page => {
+      try {
+        const list = JSON.parse(page.dataset.ayahs || '[]');
+        return list.some(item => Number(item[2]) === Number(globalNumber));
+      } catch { return false; }
+    });
+    if (pageIndex >= 0) {
+      showMushafPage(pageIndex, false);
+      return;
+    }
     const card = document.getElementById('ayah-' + globalNumber);
     if (!card) return;
-    const pages = $$('#quranContent .mushaf-page');
-    const pageIndex = pages.findIndex(page => page.contains(card));
-    if (pageIndex >= 0 && pageIndex !== mushafPageIndex) showMushafPage(pageIndex, false);
+    const cardPage = pages.findIndex(page => page.contains(card));
+    if (cardPage >= 0 && cardPage !== mushafPageIndex) showMushafPage(cardPage, false);
     card.classList.add('active-ayah');
     requestAnimationFrame(() => card.scrollIntoView({ behavior:'smooth', block:'center' }));
   });
 }
+async function jumpToPrintedPage(printedPage) {
+  const target = Number(printedPage);
+  if (!Number.isInteger(target) || target < 1 || target > 604) {
+    toast('أدخل رقم صفحة صحيح بين 1 و 604');
+    return;
+  }
+  await loadBundledQuran();
+  let foundSurah = 1;
+  let foundAyahGlobal = 1;
+  for (const surah of bundledQuran.surahs) {
+    const match = surah.ayahs.find(a => Number(a.p) === target);
+    if (match) { foundSurah = surah.n; foundAyahGlobal = match.g; break; }
+  }
+  setQuranMode('reading');
+  navigate('quran');
+  suppressNextRestore = true;
+  if (!surahList.length) await loadSurahs();
+  await loadSurah(foundSurah);
+  scrollToAyah(foundAyahGlobal);
+  const idxPanel = $('#mushafIndexPanel');
+  if (idxPanel) idxPanel.hidden = true;
+  toast('تم الانتقال إلى الصفحة ' + target);
+}
+window.alquranJumpToPage = jumpToPrintedPage;
+
 $('#continueBtn').addEventListener('click', async () => {
   setQuranMode('reading'); navigate('quran');
   const saved = getLastRead();
   if (saved) {
+    suppressNextRestore = true;
     await loadSurah(saved.surahNumber);
     scrollToAyah(saved.globalNumber);
   } else {
@@ -358,7 +438,9 @@ function renderAyahs(title, subtitle, ayahs) {
   });
 
   const savedPages = parseJSON(localStorage.getItem('alquranMushafPages'), {});
-  const restorePage = Number(savedPages[String(currentSurah)] || 0);
+  const pageKey = currentMode === 'juz' ? 'juz-' + currentJuz : String(currentSurah);
+  const restorePage = suppressNextRestore ? 0 : Number(savedPages[pageKey] || 0);
+  suppressNextRestore = false;
   showMushafPage(Math.max(0, Math.min(restorePage, groups.length - 1)), false);
   root.style.setProperty('--ayah-font',ayahFontSize+'px');
   renderBookmarks();
@@ -376,14 +458,21 @@ function showMushafPage(index, animate = true) {
     page.classList.remove('page-turn-forward','page-turn-back');
     if (animate && i === nextIndex && nextIndex !== previousIndex) page.classList.add(nextIndex > previousIndex ? 'page-turn-forward' : 'page-turn-back');
   });
-  $('#mushafPageCounter').textContent = 'صفحة ' + (nextIndex + 1) + ' / ' + pages.length;
+  const printed = pages[nextIndex]?.dataset.printedPage;
+  $('#mushafPageCounter').textContent = printed ? 'ص ' + printed + ' / 604' : 'صفحة ' + (nextIndex + 1) + ' / ' + pages.length;
   const savedPages = parseJSON(localStorage.getItem('alquranMushafPages'), {});
-  savedPages[String(currentSurah)] = nextIndex;
+  const pageKey = currentMode === 'juz' ? 'juz-' + currentJuz : String(currentSurah);
+  savedPages[pageKey] = nextIndex;
   localStorage.setItem('alquranMushafPages', JSON.stringify(savedPages));
+  const jumpInput = $('#mushafPageJump');
+  if (jumpInput && printed) jumpInput.value = printed;
   $('#mushafPrevPage').disabled = nextIndex === 0;
   $('#mushafNextPage').disabled = nextIndex === pages.length - 1 && (currentMode !== 'surah' || currentSurah === 114);
   $('#quranContent').scrollIntoView({behavior:'smooth',block:'start'});
 }
+$('#mushafBackBtn')?.addEventListener('click', () => navigate('home'));
+$('#mushafPageJumpBtn')?.addEventListener('click', () => jumpToPrintedPage($('#mushafPageJump')?.value));
+$('#mushafPageJump')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') jumpToPrintedPage(e.target.value); });
 $('#mushafMenuButton').addEventListener('click', event => { event.stopPropagation(); $('#mushafToolbar').classList.toggle('mushaf-controls-hidden'); });
 $('#mushafToolbar').addEventListener('click', event => event.stopPropagation());
 $('#mushafIndexPanel').addEventListener('click', event => event.stopPropagation());
@@ -428,7 +517,14 @@ $('#mushafIndexToggle').addEventListener('click', () => {
   if (!panel.hidden) panel.scrollIntoView({behavior:'smooth',block:'nearest'});
 });
 $('#mushafBookmarkToggle').addEventListener('click', () => {
-  $('.saved-section').scrollIntoView({behavior:'smooth',block:'start'});
+  const activePage = $('#quranContent .mushaf-page:not([hidden])');
+  const ayahsList = parseJSON(activePage?.dataset.ayahs, []);
+  if (!ayahsList.length) { $('.saved-section')?.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+  const firstGlobal = ayahsList[0][2];
+  const ayah = currentAyahs.find(item => Number(item.number) === Number(firstGlobal));
+  if (!ayah) return;
+  saveLastRead(ayah);
+  toggleBookmark(ayah);
 });
 $('#quranContent').addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
@@ -516,29 +612,69 @@ function renderBookmarks() {
   });
 }
 
-$('#playSurahBtn').addEventListener('click', async () => {
+const savedReciter = localStorage.getItem('preferredReciter');
+if (savedReciter && $('#reciterSelect')?.querySelector(`option[value="${savedReciter}"]`)) {
+  $('#reciterSelect').value = savedReciter;
+}
+if ($('#autoNextSurah')) {
+  $('#autoNextSurah').checked = localStorage.getItem('autoNextSurah') !== 'false';
+  $('#autoNextSurah').addEventListener('change', (e) => localStorage.setItem('autoNextSurah', String(e.target.checked)));
+}
+function updateAudioMetadata() {
+  const surah = getSurahMetadata(currentSurah);
+  const reciterSelect = $('#reciterSelect');
+  const reciterName = reciterSelect.options[reciterSelect.selectedIndex]?.text || '';
+  const nowEl = $('#audioNowPlaying');
+  if (nowEl) nowEl.textContent = `سورة ${surah.name || currentSurah} · ${reciterName}`;
+  if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `سورة ${surah.name || currentSurah}`,
+        artist: reciterName,
+        album: 'القرآن الكريم',
+        artwork: [{ src: './alquran-app-icon-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+    } catch {}
+  }
+}
+async function playCurrentSurah() {
   const reciter = $('#reciterSelect').value;
   const url = 'https://cdn.islamic.network/quran/audio-surah/128/' + reciter + '/' + currentSurah + '.mp3';
   const audio = $('#quranAudio');
-  if (audio.dataset.url === url && !audio.paused) { audio.pause(); return; }
   if (audio.ended) audio.currentTime = 0;
   if (audio.dataset.url !== url) {
     const saved = await window.caches?.match(url).catch(() => null);
     audio.src = saved ? URL.createObjectURL(await saved.blob()) : url;
     audio.dataset.url = url;
   }
+  updateAudioMetadata();
   try { await audio.play(); $('#audioStatus').textContent = 'تلاوة السورة بصوت القارئ المختار.'; }
   catch { $('#audioStatus').textContent = 'تعذر تشغيل التلاوة. تحقق من اتصال الإنترنت واضغط تشغيل من مشغل الصوت.'; }
+}
+$('#playSurahBtn').addEventListener('click', async () => {
+  const reciter = $('#reciterSelect').value;
+  const url = 'https://cdn.islamic.network/quran/audio-surah/128/' + reciter + '/' + currentSurah + '.mp3';
+  const audio = $('#quranAudio');
+  if (audio.dataset.url === url && !audio.paused) { audio.pause(); return; }
+  await playCurrentSurah();
 });
 const downloadButton = htmlNode('button','soft-btn','⬇ تحميل السورة');
 downloadButton.type = 'button';
 downloadButton.onclick = () => saveOffline('https://cdn.islamic.network/quran/audio-surah/128/' + $('#reciterSelect').value + '/' + currentSurah + '.mp3', 'التلاوة');
 $('#playSurahBtn').after(downloadButton);
-$('#quranAudio').addEventListener('play', () => { $('#playSurahBtn').textContent = 'Ⅱ إيقاف مؤقت'; });
+$('#quranAudio').addEventListener('play', () => { $('#playSurahBtn').textContent = 'Ⅱ إيقاف مؤقت'; updateAudioMetadata(); });
 $('#quranAudio').addEventListener('pause', () => { $('#playSurahBtn').textContent = '▶ متابعة التلاوة'; });
+$('#quranAudio').addEventListener('ended', async () => {
+  if ($('#autoNextSurah')?.checked && currentSurah < 114) {
+    await loadSurah(currentSurah + 1);
+    await playCurrentSurah();
+  }
+});
 $('#reciterSelect').addEventListener('change', () => {
+  localStorage.setItem('preferredReciter', $('#reciterSelect').value);
   const audio = $('#quranAudio');
   if (!audio.paused) { audio.pause(); $('#audioStatus').textContent='تم تغيير القارئ. اضغط تشغيل لبدء التلاوة بالقارئ الجديد.'; }
+  updateAudioMetadata();
 });
 $('#quranAudio').addEventListener('error', () => { $('#audioStatus').textContent = 'تعذر تحميل الصوت حاليًا. جرّب قارئًا آخر أو أعد المحاولة.'; });
 
@@ -616,10 +752,37 @@ const commonEvening = commonMorning.map((item,index)=>{
   return item;
 });
 commonEvening.push({text:'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.',count:3,ref:'صحيح مسلم · 2708'});
+const commonAfterPrayer = [
+  {text:'أَسْتَغْفِرُ اللَّهَ.',count:3,ref:'صحيح مسلم · 591'},
+  {text:'اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ.',count:1,ref:'صحيح مسلم · 591'},
+  {text:'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ. اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ.',count:1,ref:'صحيح البخاري · 844'},
+  {text:'سُبْحَانَ اللَّهِ.',count:33,ref:'صحيح مسلم · 597'},
+  {text:'الْحَمْدُ لِلَّهِ.',count:33,ref:'صحيح مسلم · 597'},
+  {text:'اللَّهُ أَكْبَرُ.',count:33,ref:'صحيح مسلم · 597'},
+  {text:'لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.',count:1,ref:'صحيح مسلم · 597'},
+  {text:'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ. اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ وَلَا يَئُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ.',count:1,ref:'آية الكرسي · البقرة: 255'}
+];
+const commonSleep = [
+  {text:'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا.',count:1,ref:'صحيح البخاري · 6324'},
+  {text:'قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ.',count:3,ref:'سورة الإخلاص'},
+  {text:'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِنْ شَرِّ مَا خَلَقَ ۝ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ.',count:3,ref:'سورة الفلق'},
+  {text:'قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَٰهِ النَّاسِ ۝ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ.',count:3,ref:'سورة الناس'},
+  {text:'سُبْحَانَ اللَّهِ.',count:33,ref:'صحيح البخاري · 6318'},
+  {text:'الْحَمْدُ لِلَّهِ.',count:33,ref:'صحيح البخاري · 6318'},
+  {text:'اللَّهُ أَكْبَرُ.',count:34,ref:'صحيح البخاري · 6318'},
+  {text:'اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ.',count:3,ref:'سنن أبي داود · 5045'},
+  {text:'بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، فَإِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ.',count:1,ref:'صحيح البخاري · 6320'}
+];
+const adhkarCollections = {
+  morning: commonMorning,
+  evening: commonEvening,
+  afterPrayer: commonAfterPrayer,
+  sleep: commonSleep
+};
 const dhikrCompletion = () => parseJSON(localStorage.getItem('dhikrDone-' + localDateKey() + '-' + activeDhikrType), {});
 function renderAdhkar(type = 'morning') {
-  activeDhikrType = type;
-  const data = type === 'morning' ? commonMorning : commonEvening;
+  activeDhikrType = adhkarCollections[type] ? type : 'morning';
+  const data = adhkarCollections[activeDhikrType];
   const done = dhikrCompletion();
   const root = $('#adhkarList');
   root.innerHTML = '';
@@ -641,8 +804,8 @@ function renderAdhkar(type = 'morning') {
   });
   const total = data.reduce((sum,item)=>sum+item.count,0);
   const doneTotal = data.reduce((sum,item,index)=>sum+Math.min(item.count,Number(done[index]||0)),0);
-  $('#adhkarProgressLabel').textContent = doneTotal + ' من ' + total + ' تكرار';
-  $('#adhkarProgressBar').style.width = (doneTotal/total*100) + '%';
+  $('#adhkarProgressLabel').textContent = doneTotal >= total ? 'تقبّل الله! اكتملت الأذكار ✓' : doneTotal + ' من ' + total + ' تكرار';
+  $('#adhkarProgressBar').style.width = (total ? (doneTotal/total*100) : 0) + '%';
 }
 function incrementDhikr(index,limit) {
   const key = 'dhikrDone-' + localDateKey() + '-' + activeDhikrType;
@@ -660,24 +823,41 @@ $$('[data-adhkar]').forEach(button => button.addEventListener('click',()=>{
 
 let tasbihCount = Number(localStorage.getItem('tasbihCount') || localStorage.getItem('tasbih') || 0);
 let tasbihGoal = Number(localStorage.getItem('tasbihGoal') || 33);
+const tasbihDailyKey = () => 'tasbihDaily-' + localDateKey();
+let tasbihDailyTotal = Number(localStorage.getItem(tasbihDailyKey()) || 0);
 $('#count').textContent = tasbihCount;
 $('#tasbihGoal').value = String(tasbihGoal);
-$('#tasbihType').value = localStorage.getItem('tasbihType') || 'سبحان الله وبحمده';
+const savedTasbihType = localStorage.getItem('tasbihType');
+if (savedTasbihType && [...$('#tasbihType').options].some(o => o.value === savedTasbihType)) {
+  $('#tasbihType').value = savedTasbihType;
+}
 $('#tasbihText').textContent = $('#tasbihType').value;
 function updateTasbih() {
   $('#count').textContent = tasbihCount.toLocaleString('ar-DZ');
-  const pct = tasbihGoal ? Math.min(100,tasbihCount/tasbihGoal*100) : 0;
+  const pct = tasbihGoal ? Math.min(100,(tasbihCount%tasbihGoal === 0 && tasbihCount > 0 ? 100 : (tasbihCount%tasbihGoal)/tasbihGoal*100)) : 0;
   $('#tasbihProgress').style.width = pct + '%';
-  $('#tasbihGoalText').textContent = tasbihGoal ? (tasbihCount>=tasbihGoal?'اكتمل هدفك، تقبّل الله منك.':'بقي ' + (tasbihGoal-tasbihCount) + ' للوصول إلى الهدف') : 'العداد مفتوح دون هدف محدد.';
+  const cycles = tasbihGoal ? Math.floor(tasbihCount / tasbihGoal) : 0;
+  const rem = tasbihGoal ? tasbihGoal - (tasbihCount % tasbihGoal) : 0;
+  if ($('#tasbihCycles')) $('#tasbihCycles').textContent = 'الدورات: ' + cycles.toLocaleString('ar-DZ');
+  if ($('#tasbihDailyTotal')) $('#tasbihDailyTotal').textContent = 'مجموع اليوم: ' + tasbihDailyTotal.toLocaleString('ar-DZ');
+  $('#tasbihGoalText').textContent = tasbihGoal ? (tasbihCount > 0 && tasbihCount % tasbihGoal === 0 ? 'اكتملت الدورة، تقبّل الله منك.' : 'بقي ' + rem + ' لإتمام الدورة القادمة') : 'العداد مفتوح دون هدف محدد.';
 }
 $('#countBtn').addEventListener('click',()=>{
-  tasbihCount++; localStorage.setItem('tasbihCount',String(tasbihCount)); localStorage.setItem('tasbih',String(tasbihCount)); updateTasbih();
+  tasbihCount++;
+  tasbihDailyTotal = Number(localStorage.getItem(tasbihDailyKey()) || tasbihDailyTotal) + 1;
+  localStorage.setItem('tasbihCount',String(tasbihCount));
+  localStorage.setItem('tasbih',String(tasbihCount));
+  localStorage.setItem(tasbihDailyKey(),String(tasbihDailyTotal));
+  updateTasbih();
   if ($('#vibrateToggle').checked && navigator.vibrate) navigator.vibrate(12);
-  if (tasbihGoal && tasbihCount===tasbihGoal) toast('ما شاء الله، أتممت الورد المحدد');
+  if (tasbihGoal && tasbihCount % tasbihGoal === 0) {
+    if ($('#vibrateToggle').checked && navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    toast('ما شاء الله، أتممت دورة ' + tasbihGoal + ' تسبيحة');
+  }
 });
 $('#resetCount').addEventListener('click',()=>{
-  if (!window.confirm('هل تريد تصفير عداد التسبيح؟')) return;
-  tasbihCount=0; localStorage.setItem('tasbihCount','0'); updateTasbih();
+  if (!window.confirm('هل تريد تصفير العداد الحالي؟ (يبقى مجموع اليوم محفوظًا)')) return;
+  tasbihCount=0; localStorage.setItem('tasbihCount','0'); localStorage.setItem('tasbih','0'); updateTasbih();
 });
 $('#tasbihGoal').addEventListener('change',event=>{tasbihGoal=Number(event.target.value);localStorage.setItem('tasbihGoal',String(tasbihGoal));updateTasbih();});
 $('#tasbihType').addEventListener('change',event=>{ $('#tasbihText').textContent=event.target.value; localStorage.setItem('tasbihType',event.target.value); });
@@ -972,12 +1152,19 @@ function calculateQibla() {
 }
 function refreshQibla() {
   const bearing = calculateQibla();
+  const distEl = $('#qiblaDistance');
   if (bearing === null) {
     $('#qiblaDegree').textContent = 'حدد موقعك أولاً';
+    if (distEl) distEl.textContent = '';
     $('#qiblaInfo').textContent = 'نحتاج إلى موقع صحيح لحساب اتجاه القبلة.';
     $('#needle').style.display = 'none'; $('#kaabaMarker').style.display = 'none';
     $('#compassStatus').textContent = 'اسمح بالوصول إلى الموقع، ثم فعّل بوصلة الجهاز.';
     return;
+  }
+  const coords = currentCoordinates();
+  if (distEl && coords) {
+    const km = Math.round(getDistanceToKaabaKm(Number(coords.lat), Number(coords.lon)));
+    distEl.textContent = 'المسافة إلى الكعبة المشرفة: ' + km.toLocaleString('ar-DZ') + ' كم تقريبًا';
   }
   $('#needle').style.display = 'block'; $('#kaabaMarker').style.display = 'flex';
   $('#qiblaDegree').textContent = 'اتجاه القبلة: ' + bearing.toFixed(1) + '°';
@@ -991,14 +1178,14 @@ function renderCompass() {
   const bearing = calculateQibla();
   if (bearing === null) return;
   const target = compassHeading ?? 0;
-  // Unwrapped + smoothed heading, so the dial never spins the long way round at 359°/0°.
   shownHeading = shownHeading === null ? target : shownHeading + ((((target - shownHeading) % 360) + 540) % 360 - 180) * 0.5;
-  // Keep the compass rose north-up relative to the phone; place the Kaaba
-  // at the outer edge in the actual Qibla direction, never in the center.
-  $('.compass-ring').style.transform = 'rotate(' + (-shownHeading) + 'deg)';
+  const ring = $('.compass-ring');
+  const radius = Math.max(76, Math.round((ring?.clientWidth || 240) * 0.37));
+  ring.style.transform = 'rotate(' + (-shownHeading) + 'deg)';
   $('#needle').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg)';
-  $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg) translateY(-94px) rotate(' + (shownHeading - bearing) + 'deg)';
+  $('#kaabaMarker').style.transform = 'translate(-50%, -50%) rotate(' + bearing + 'deg) translateY(-' + radius + 'px) rotate(' + (shownHeading - bearing) + 'deg)';
   const aligned = compassHeading !== null && Math.abs(((bearing - compassHeading + 540) % 360) - 180) < 4;
+  $('.compass')?.classList.toggle('compass-aligned', aligned);
   if (aligned) $('#qiblaDegree').textContent = 'أنت الآن باتجاه القبلة ✓';
   else $('#qiblaDegree').textContent = 'اتجاه القبلة: ' + bearing.toFixed(1) + '°';
   if (aligned && !wasAligned) navigator.vibrate?.(120);
@@ -1011,13 +1198,9 @@ function getScreenOrientationAngle() {
 }
 function onDeviceOrientation(event) {
   let heading = null;
-  // Apple's webkitCompassHeading is already a compass azimuth (north-referenced);
-  // adding the screen rotation a second time breaks readings in some postures.
   if (typeof event.webkitCompassHeading === 'number' && Number.isFinite(event.webkitCompassHeading)) {
     heading = normalizeDegrees(event.webkitCompassHeading);
   } else if (typeof event.alpha === 'number' && Number.isFinite(event.alpha) && (event.absolute === true || event.type === 'deviceorientationabsolute')) {
-    // Browser fallback: use the absolute yaw and account for the screen's
-    // rotation only when the device is in a different display orientation.
     heading = normalizeDegrees(360 - event.alpha + getScreenOrientationAngle());
   }
   if (heading === null) return;
@@ -1029,13 +1212,12 @@ function onDeviceOrientation(event) {
 }
 $('#compassBtn').addEventListener('click', async () => {
   if (compassListenerActive) {
-    $('#compassStatus').textContent = compassHeading === null ? 'ما زلنا ننتظر قراءة مستشعر الاتجاه. أبقِ الهاتف أفقيًا.' : 'البوصلة تعمل. يمكنك إمساك الهاتف واقفًا أو وضعه مستويًا؛ حرّكه على شكل 8 إذا كانت القراءة غير ثابتة.';
+    stopCompassListening();
+    $('#compassStatus').textContent = 'تم إيقاف البوصلة لتوفير البطارية.';
     return;
   }
   try {
     if (isNative) {
-      // Use Android's native magnetometer + accelerometer rather than unreliable
-      // browser DeviceOrientation values inside a Capacitor WebView.
       compassNativeListener = await CapgoCompass.addListener('headingChange', event => {
         const heading = normalizeDegrees(event?.value);
         if (heading === null) return;
@@ -1046,6 +1228,7 @@ $('#compassBtn').addEventListener('click', async () => {
       });
       await CapgoCompass.startListening();
       compassListenerActive = true;
+      $('#compassBtn').textContent = 'إيقاف البوصلة';
       $('#compassStatus').textContent = 'تم تشغيل مستشعر البوصلة في أندرويد. ننتظر قراءة الاتجاه…';
       if (compassWatchdog) clearTimeout(compassWatchdog);
       compassWatchdog = setTimeout(() => {
@@ -1064,11 +1247,178 @@ $('#compassBtn').addEventListener('click', async () => {
     window.addEventListener('deviceorientationerror', () => {
       $('#compassStatus').textContent = 'تعذر قراءة مستشعر الاتجاه. تحقق من دعم الجهاز وأذونات البوصلة.';
     }, true);
+    window.screen?.orientation?.addEventListener?.('change', renderCompass);
     compassListenerActive = true;
+    $('#compassBtn').textContent = 'إيقاف البوصلة';
     $('#compassStatus').textContent = 'تم تفعيل مستشعر اتجاه الهاتف. ننتظر القراءة…';
+    if (compassWatchdog) clearTimeout(compassWatchdog);
+    compassWatchdog = setTimeout(() => {
+      if (compassHeading === null) $('#compassStatus').textContent = 'لم يرسل الهاتف قراءة بوصلة مطلقة. استخدم زاوية القبلة المحسوبة من الشمال.';
+    }, 7000);
   } catch (error) {
     compassListenerActive = false;
-    $('#compassStatus').textContent = 'تعذر تشغيل البوصلة. اسمح بالإذن وأبقِ الهاتف أفقيًا.';
+    $('#compassStatus').textContent = error.message === 'unsupported'
+      ? 'هذا المتصفح لا يدعم مستشعر الاتجاه. يمكنك استخدام زاوية القبلة المحسوبة من الشمال.'
+      : 'تعذر تشغيل البوصلة. اسمح بالإذن وأبقِ الهاتف أفقيًا.';
     toast('تعذر تفعيل البوصلة');
   }
 });
+
+// ---- متابعة صلوات اليوم ----
+function renderPrayerTracker() {
+  const pills = $('#prayerTrackerPills');
+  const countEl = $('#prayerTrackerCount');
+  if (!pills || !countEl) return;
+  const key = 'prayerTracker-' + localDateKey();
+  const state = parseJSON(localStorage.getItem(key), {});
+  pills.innerHTML = '';
+  let doneCount = 0;
+  prayerKeys.forEach((p) => {
+    const isDone = Boolean(state[p.key]);
+    if (isDone) doneCount++;
+    const btn = htmlNode('button', 'prayer-pill' + (isDone ? ' done' : ''), (isDone ? '✓ ' : '') + p.label);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(isDone));
+    btn.addEventListener('click', () => {
+      const next = parseJSON(localStorage.getItem(key), {});
+      next[p.key] = !next[p.key];
+      localStorage.setItem(key, JSON.stringify(next));
+      if (next[p.key] && navigator.vibrate && localStorage.getItem('vibrateEnabled') !== 'false') navigator.vibrate(12);
+      renderPrayerTracker();
+      if (Object.values(next).filter(Boolean).length === 5 && next[p.key]) {
+        toast('ما شاء الله! أتممت صلواتك الخمس اليوم');
+      }
+    });
+    pills.append(btn);
+  });
+  countEl.textContent = doneCount + ' / 5';
+}
+
+// ---- تنبيه سورة الكهف يوم الجمعة ----
+function updateFridayBanner() {
+  const banner = $('#fridayBanner');
+  if (!banner) return;
+  const isFriday = new Date().getDay() === 5;
+  banner.hidden = !isFriday;
+}
+$('#fridayBanner')?.addEventListener('click', () => jumpToPrintedPage(293));
+
+// ---- آية اليوم (مقروءة حرفيًا من ملف المصحف المضمّن دون إنترنت) ----
+const DAILY_AYAH_PICKS = [
+  [94, 5], [13, 28], [39, 53], [65, 3], [2, 286], [3, 139],
+  [2, 152], [2, 153], [93, 5], [20, 114], [16, 97], [29, 69],
+  [17, 80], [21, 87], [14, 7], [94, 6], [40, 60]
+];
+let currentDailyAyah = null;
+async function loadDailyAyah() {
+  const textEl = $('#dailyAyahText');
+  const refEl = $('#dailyAyahRef');
+  if (!textEl || !refEl) return;
+  try {
+    await loadBundledQuran();
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((now - startOfYear) / 86400000);
+    const [sNum, aNum] = DAILY_AYAH_PICKS[dayOfYear % DAILY_AYAH_PICKS.length];
+    const surah = bundledQuran.surahs.find(s => s.n === sNum);
+    const ayah = surah?.ayahs.find(a => a.n === aNum);
+    if (!surah || !ayah) return;
+    currentDailyAyah = { text: ayah.t, surahName: surah.name, surahNumber: sNum, ayahNumber: aNum, page: ayah.p, global: ayah.g };
+    textEl.textContent = ayah.t;
+    refEl.textContent = `${surah.name} · الآية ${aNum}`;
+  } catch {
+    textEl.textContent = 'افتح المصحف لقراءة وردك اليومي.';
+  }
+}
+$('#dailyAyahOpen')?.addEventListener('click', () => {
+  if (currentDailyAyah) jumpToPrintedPage(currentDailyAyah.page);
+});
+async function copyTextSafe(value) {
+  try {
+    await navigator.clipboard.writeText(value);
+    toast('تم نسخ الآية');
+  } catch {
+    toast('تعذر النسخ على هذا الجهاز');
+  }
+}
+$('#dailyAyahCopy')?.addEventListener('click', () => {
+  if (!currentDailyAyah) return;
+  copyTextSafe(`${currentDailyAyah.text}\n— ${currentDailyAyah.surahName} (${currentDailyAyah.ayahNumber})`);
+});
+$('#dailyAyahShare')?.addEventListener('click', async () => {
+  if (!currentDailyAyah) return;
+  const content = `${currentDailyAyah.text}\n— ${currentDailyAyah.surahName} (${currentDailyAyah.ayahNumber})`;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'آية اليوم', text: content }); return; } catch {}
+  }
+  await copyTextSafe(content);
+});
+
+// ---- بدء التشغيل وإعدادات التطبيق (استُعيدت بعد فقدانها في تحديث سابق) ----
+function syncSettingsOnStartup() {
+  syncSettingsForm();
+  const saved = parseJSON(localStorage.getItem('prayerCoordinates'), null);
+  if (saved) {
+    prayerLocation = saved;
+    $('#cityLabel').textContent = localStorage.getItem('prayerCity') || 'موقعك المحفوظ';
+    loadPrayerTimes();
+  } else {
+    resolveCity('Algiers, Algeria').then((place) => {
+      prayerLocation = { lat: place.lat, lon: place.lon };
+      localStorage.setItem('prayerCoordinates', JSON.stringify(prayerLocation));
+      localStorage.setItem('prayerCity', 'الجزائر العاصمة');
+      $('#cityInput').value = 'الجزائر العاصمة';
+      $('#cityLabel').textContent = 'الجزائر العاصمة';
+      loadPrayerTimes();
+    }).catch(() => {});
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    releaseWakeLock();
+    return;
+  }
+  renderPrayerTracker();
+  updateFridayBanner();
+  if ($('.page.active')?.id === 'quran' && quranDisplayMode === 'reading') requestWakeLock();
+  if (prayerLocation) {
+    const stored = localStorage.getItem('lastPrayerRefresh');
+    if (!stored || Date.now() - Number(stored) > 30 * 60 * 1000) {
+      localStorage.setItem('lastPrayerRefresh', String(Date.now()));
+      loadPrayerTimes();
+    }
+  }
+});
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  $('#installBtn').hidden = false;
+});
+$('#installBtn').addEventListener('click', async () => {
+  if (!deferredInstallPrompt) { toast('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية»'); return; }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  $('#installBtn').hidden = true;
+});
+window.addEventListener('appinstalled', () => {
+  $('#installBtn').hidden = true;
+  toast('تم تثبيت التطبيق');
+});
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator && !isNative) {
+    navigator.serviceWorker.register(new URL('./sw.js', document.baseURI)).catch(() => {});
+  }
+}
+
+updateHomeDate();
+updateContinueButton();
+updateFridayBanner();
+renderPrayerTracker();
+loadDailyAyah();
+syncSettingsOnStartup();
+registerServiceWorker();
+

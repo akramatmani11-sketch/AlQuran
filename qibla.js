@@ -26,6 +26,18 @@ export function getQiblaBearing(lat, lng) {
   return norm360(toDeg(Math.atan2(y, x)));
 }
 
+// حساب المسافة التقريبية بالكيلومتر بين موقع المستخدم والكعبة المشرفة
+export function getDistanceToKaabaKm(lat, lng) {
+  const R = 6371;
+  const dLat = toRad(KAABA.lat - lat);
+  const dLng = toRad(KAABA.lng - lng);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat)) * Math.cos(toRad(KAABA.lat)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 // حساب زاوية دوران إبرة/مؤشر الكعبة حسب اتجاه الهاتف
 export function computeNeedleRotation(deviceHeadingDeg, qiblaBearingDeg) {
   return norm360(qiblaBearingDeg - deviceHeadingDeg);
