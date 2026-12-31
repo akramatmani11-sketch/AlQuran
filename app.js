@@ -865,11 +865,25 @@ updateTasbih();
 
 function getMethod() { return Number(localStorage.getItem('prayerMethod') || 19); }
 function currentCoordinates() { return prayerLocation || parseJSON(localStorage.getItem('prayerCoordinates'),null); }
-async function resolveCity(city) {
-  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ar&q=' + encodeURIComponent(city);
-  const result = await fetchJSON(url,{cache:false});
-  if (!result.length) throw new Error('لم نعثر على هذه المدينة');
-  return {lat:Number(result[0].lat),lon:Number(result[0].lon),label:(result[0].display_name||city).split(',').slice(0,2).join('،')};
+async function resolveCity(city, country) {
+  const cityName = String(city || '').trim();
+  const countryName = String(country || '').trim();
+  if (!cityName || !countryName) throw new Error('أدخل اسم المدينة والدولة');
+  const aliases = new Map([['الجزائر العاصمة', 'Algiers'], ['الجزائر', 'Algiers'], ['وهران', 'Oran'], ['قسنطينة', 'Constantine'], ['عنابة', 'Annaba'], ['البليدة', 'Blida'], ['سطيف', 'Setif']]);
+  const lookupCity = aliases.get(cityName) || cityName;
+  const url = API_PRAYER + '/timingsByCity/' + apiDate()
+    + '?city=' + encodeURIComponent(lookupCity)
+    + '&country=' + encodeURIComponent(countryName)
+    + '&method=' + getMethod();
+  const result = await fetchJSON(url, { cache: false });
+  if (result.code !== 200 || !result.data) throw new Error('لم نعثر على المدينة لدى خدمة المواقيت');
+  const latitude = Number(result.data.meta?.latitude);
+  const longitude = Number(result.data.meta?.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+      || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    throw new Error('لم تُرجع خدمة المواقيت إحداثيات صالحة لهذه المدينة');
+  }
+  return { lat: latitude, lon: longitude, label: cityName + '، ' + countryName };
 }
 async function fetchPrayerDay(date) {
   const coords = currentCoordinates();
@@ -950,6 +964,7 @@ async function loadPrayerTimes() {
     const end = results.findIndex(r => r.status !== 'fulfilled');
     prayerDays = results.slice(0, end < 0 ? 10 : end).map(r => r.value);
     if (!prayerDays.length) throw results[0].reason;
+    localStorage.setItem('lastPrayerRefresh', String(Date.now()));
     renderPrayerTimes(); updateNextPrayer();
     loadRamadan(prayerDays[0].date?.hijri, currentCoordinates(), getMethod()).catch(()=>{});
     clearInterval(countdownTimer); countdownTimer=setInterval(updateNextPrayer,1000);
@@ -962,12 +977,48 @@ async function loadPrayerTimes() {
 function useCoordinates(coords,label) {
   prayerLocation = coords;
   localStorage.setItem('prayerCoordinates',JSON.stringify(coords));
-  $('#cityLabel').textContent=label||'موقعك الحالي';
+  localStorage.setItem('prayerLabel', label || 'موقعي الحالي');
+  $('#cityLabel').textContent=label||'موقعي الحالي';
   loadPrayerTimes();
 }
 $('#locationBtn').addEventListener('click',requestDeviceLocation);
 $('#qiblaLocation').addEventListener('click',requestDeviceLocation);
+function confirmLocationDisclosure() {
+  return new Promise((resolve) => {
+    const overlay = htmlNode('div', 'location-disclosure-backdrop');
+    const dialog = htmlNode('section', 'location-disclosure-dialog');
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'locationDisclosureTitle');
+    const heading = htmlNode('h2', '', 'استخدام موقعك الجغرافي');
+    heading.id = 'locationDisclosureTitle';
+    const explanation = htmlNode('p', '', 'إذا تابعت، سيقرأ التطبيق موقع جهازك عند الطلب فقط. تُرسل الإحداثيات عبر اتصال HTTPS إلى خدمة AlAdhan لحساب مواقيت الصلاة والتاريخ الهجري وإمساكية رمضان. تُحسب زاوية القبلة والمسافة إلى مكة على جهازك. قد تستلم الخدمة عنوان IP وإحداثيات الموقع وفق سياستها. لا نستخدم الموقع في الخلفية ولا نرسله إلى خادم خاص بالمطوّر.');
+    const actions = htmlNode('div', 'location-disclosure-actions');
+    const cancel = htmlNode('button', 'soft-btn', 'ليس الآن');
+    const accept = htmlNode('button', 'primary-btn', 'أوافق وأتابع');
+    cancel.type = accept.type = 'button';
+    actions.append(cancel, accept);
+    dialog.append(heading, explanation, actions);
+    overlay.append(dialog);
+    let settled = false;
+    const finish = (accepted) => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener('keydown', onKeyDown);
+      overlay.remove();
+      resolve(accepted);
+    };
+    const onKeyDown = (event) => { if (event.key === 'Escape') finish(false); };
+    cancel.addEventListener('click', () => finish(false));
+    accept.addEventListener('click', () => finish(true));
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) finish(false); });
+    document.addEventListener('keydown', onKeyDown);
+    document.body.append(overlay);
+    accept.focus();
+  });
+}
 async function requestDeviceLocation() {
+  if (!(await confirmLocationDisclosure())) return;
   toast('جارٍ تحديد موقعك…');
   try {
     let coords;
@@ -984,19 +1035,15 @@ async function requestDeviceLocation() {
       const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}));
       coords = {lat:position.coords.latitude,lon:position.coords.longitude};
     }
-    let label='موقعك الحالي';
-    try {
-      const rev=await fetchJSON('https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ar&lat='+coords.lat+'&lon='+coords.lon,{cache:false});
-      label=rev.address?.city||rev.address?.town||rev.address?.suburb||rev.address?.state||label;
-      $('#cityInput').value=label;
-    } catch {}
+    const label = 'موقعي الحالي';
     useCoordinates(coords,label); refreshQibla(); toast('تم تحديث موقعك ومواقيت الصلاة');
   } catch (error) {
     toast('تعذر تحديد الموقع. اسمح بالإذن أو أدخل المدينة يدويًا.');
   }
 }
 function syncSettingsForm() {
-  $('#cityInput').value=localStorage.getItem('prayerCity')||'الجزائر العاصمة';
+  $('#cityInput').value=localStorage.getItem('prayerCity')||'Algiers';
+  $('#countryInput').value=localStorage.getItem('prayerCountry')||'Algeria';
   $('#methodSelect').value=String(getMethod());
   $('#adhanToggle').checked=localStorage.getItem('adhanEnabled')==='true';
   $('#vibrateToggle').checked=localStorage.getItem('vibrateEnabled')!=='false';
@@ -1004,17 +1051,20 @@ function syncSettingsForm() {
 }
 $('#saveSettings').addEventListener('click',async()=>{
   const city=$('#cityInput').value.trim();
-  if (!city) { toast('أدخل اسم المدينة'); return; }
+  const country=$('#countryInput').value.trim();
+  if (!city || !country) { toast('أدخل اسم المدينة والدولة'); return; }
   localStorage.setItem('prayerCity',city);
+  localStorage.setItem('prayerCountry',country);
   localStorage.setItem('prayerMethod',$('#methodSelect').value);
   localStorage.setItem('vibrateEnabled',String($('#vibrateToggle').checked));
   try {
-    const place=await resolveCity(city);
+    const place=await resolveCity(city,country);
     prayerLocation={lat:place.lat,lon:place.lon};
     localStorage.setItem('prayerCoordinates',JSON.stringify(prayerLocation));
+    localStorage.setItem('prayerLabel',place.label);
     $('#cityLabel').textContent=place.label;
     await loadPrayerTimes();
-  } catch { toast('لم نعثر على المدينة؛ تحقق من كتابتها'); }
+  } catch (error) { toast(error.message || 'لم نعثر على المدينة؛ تحقق من اسم المدينة والدولة'); }
   if ($('#adhanToggle').checked) {
     localStorage.setItem('adhanEnabled','true');
     if (isNative) await schedulePrayerNotifications();
@@ -1061,6 +1111,8 @@ async function cancelPrayerNotifications() {
   if (!isNative) return;
   const notifications=[];
   for(let i=0;i<100;i++) notifications.push({id:88000+i});
+  // Ramadan suhoor reminders use 89010–89019; keep the khatma reminder (89000).
+  for(let i=0;i<10;i++) notifications.push({id:89010+i});
   try { await LocalNotifications.cancel({notifications}); } catch {}
 }
 async function schedulePrayerNotifications() {
@@ -1360,17 +1412,19 @@ function syncSettingsOnStartup() {
   const saved = parseJSON(localStorage.getItem('prayerCoordinates'), null);
   if (saved) {
     prayerLocation = saved;
-    $('#cityLabel').textContent = localStorage.getItem('prayerCity') || 'موقعك المحفوظ';
+    $('#cityLabel').textContent = localStorage.getItem('prayerLabel') || 'موقعك المحفوظ';
     loadPrayerTimes();
   } else {
-    resolveCity('Algiers, Algeria').then((place) => {
-      prayerLocation = { lat: place.lat, lon: place.lon };
-      localStorage.setItem('prayerCoordinates', JSON.stringify(prayerLocation));
-      localStorage.setItem('prayerCity', 'الجزائر العاصمة');
-      $('#cityInput').value = 'الجزائر العاصمة';
-      $('#cityLabel').textContent = 'الجزائر العاصمة';
-      loadPrayerTimes();
-    }).catch(() => {});
+    // Offline-safe fallback: Algiers city-centre coordinates. Users can refine with GPS.
+    prayerLocation = { lat: 36.7538, lon: 3.0588 };
+    localStorage.setItem('prayerCoordinates', JSON.stringify(prayerLocation));
+    localStorage.setItem('prayerCity', 'Algiers');
+    localStorage.setItem('prayerCountry', 'Algeria');
+    localStorage.setItem('prayerLabel', 'الجزائر العاصمة');
+    $('#cityInput').value = 'Algiers';
+    $('#countryInput').value = 'Algeria';
+    $('#cityLabel').textContent = 'الجزائر العاصمة';
+    loadPrayerTimes();
   }
 }
 
@@ -1384,7 +1438,7 @@ document.addEventListener('visibilitychange', () => {
   if ($('.page.active')?.id === 'quran' && quranDisplayMode === 'reading') requestWakeLock();
   if (prayerLocation) {
     const stored = localStorage.getItem('lastPrayerRefresh');
-    if (!stored || Date.now() - Number(stored) > 30 * 60 * 1000) {
+    if (!stored || Date.now() - Number(stored) > 6 * 60 * 60 * 1000) {
       localStorage.setItem('lastPrayerRefresh', String(Date.now()));
       loadPrayerTimes();
     }
