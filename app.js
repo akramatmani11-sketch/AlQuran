@@ -1057,7 +1057,8 @@ $('#saveSettings').addEventListener('click',async()=>{
   const savedCity=localStorage.getItem('prayerCity')||'';
   const savedCountry=localStorage.getItem('prayerCountry')||'';
   const savedCoords=currentCoordinates();
-  const isDeviceLocation=localStorage.getItem('prayerLabel')==='موقعي الحالي'
+  const isDeviceLocation=city===savedCity && country===savedCountry
+    && localStorage.getItem('prayerLabel')==='موقعي الحالي'
     && savedCoords && Number.isFinite(Number(savedCoords.lat)) && Number.isFinite(Number(savedCoords.lon));
   let place;
   try {
