@@ -26,8 +26,15 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Download and verify all 604 Mushaf pages
+        run: |
+          node scripts/download-mushaf-pages.mjs
+          test "$(find public/mushaf -maxdepth 1 -type f -name '*.png' | wc -l)" -eq 604
       - name: Build web app
-        run: npm run build
+        run: |
+          npm run build
+          test -s dist/index.html
+          test -s dist/privacy.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
