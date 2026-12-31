@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Verify AlAdhan city lookup used by manual location settings
+        run: node scripts/check-aladhan-city-api.mjs
       - name: Download and verify all 604 Mushaf pages
         run: |
           node scripts/download-mushaf-pages.mjs
