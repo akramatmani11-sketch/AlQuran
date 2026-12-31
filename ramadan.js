@@ -36,18 +36,19 @@ export async function loadRamadan(hijri, coords, method) {
     months.add(d.getFullYear() + '/' + (d.getMonth() + 1));
   }
   const key = 'ramadan:' + [...months, Number(coords.lat).toFixed(2), Number(coords.lon).toFixed(2), method].join('|');
-  try {
-    const results = await Promise.all([...months].map(async (m) => {
-      const r = await (await fetch(`https://api.aladhan.com/v1/calendar/${m}?latitude=${coords.lat}&longitude=${coords.lon}&method=${method}`)).json();
-      if (r.code !== 200) throw new Error('calendar');
-      return r.data;
-    }));
-    days = results.flat()
-      .filter((x) => Number(x.date.hijri.month.number) === 9)
-      .map((x) => ({ g: x.date.gregorian.date, Imsak: x.timings.Imsak, Fajr: x.timings.Fajr, Maghrib: x.timings.Maghrib }));
-    localStorage.setItem(key, JSON.stringify(days));
-  } catch {
-    try { days = JSON.parse(localStorage.getItem(key) || '[]'); } catch { days = []; }
+  try { days = JSON.parse(localStorage.getItem(key) || '[]'); } catch { days = []; }
+  if (!Array.isArray(days) || !days.length) {
+    try {
+      const results = await Promise.all([...months].map(async (m) => {
+        const r = await (await fetch(`https://api.aladhan.com/v1/calendar/${m}?latitude=${coords.lat}&longitude=${coords.lon}&method=${method}`)).json();
+        if (r.code !== 200) throw new Error('calendar');
+        return r.data;
+      }));
+      days = results.flat()
+        .filter((x) => Number(x.date.hijri.month.number) === 9)
+        .map((x) => ({ g: x.date.gregorian.date, Imsak: x.timings.Imsak, Fajr: x.timings.Fajr, Maghrib: x.timings.Maghrib }));
+      if (days.length) localStorage.setItem(key, JSON.stringify(days));
+    } catch { days = []; }
   }
   if (!days.length) return;
   build();
