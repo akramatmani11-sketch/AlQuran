@@ -377,3 +377,18 @@ html.night #quran.mushaf-fullscreen.active > .mushaf-toolbar span{color:var(--go
 html.night .privacy-card h2,html.night .about-card a,html.night .privacy-card a,html.night .back-link{color:var(--gold)}
 html.night .toast{background:#234635;color:#f7ecd2;border:1px solid #d8b35e55}
 
+
+
+/* Location transparency and affirmative consent before Android location permission */
+.location-data-note{margin:10px 0 2px;padding:9px 11px;border-radius:11px;background:#f3f7f2;border:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.85}
+.location-data-note a,.home-note a{color:var(--green2);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.location-disclosure-backdrop{position:fixed;inset:0;z-index:10000;background:#071b16b8;display:grid;place-items:center;padding:20px}
+.location-disclosure-dialog{width:min(100%,440px);max-height:calc(100dvh - 40px);overflow:auto;padding:20px;border-radius:20px;background:var(--white);color:var(--ink);box-shadow:0 18px 60px #0005;text-align:right}
+.location-disclosure-dialog h2{margin:0 0 10px;font-size:18px;color:var(--green)}
+.location-disclosure-dialog p{margin:0;font-size:13px;line-height:2;color:var(--ink)}
+.location-disclosure-actions{display:flex;gap:9px;justify-content:flex-start;flex-wrap:wrap;margin-top:16px}
+.location-disclosure-actions button{min-width:115px}
+html.night .location-data-note{background:#14251d;border-color:#30483a;color:#bdcabe}
+html.night .location-disclosure-dialog{background:#172720;color:#ecf3ed}
+html.night .location-disclosure-dialog h2{color:#e7d29a}
+html.night .location-disclosure-dialog p{color:#e0e9e2}
