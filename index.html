@@ -48,6 +48,7 @@
       <div><small>مواقيت الصلاة اليوم</small><h2 id="cityLabel">الجزائر العاصمة</h2><p id="hijriDate" class="hijri-date"></p></div>
       <button id="locationBtn" class="text-btn" type="button">تحديث الموقع ⌖</button>
     </div>
+    <p class="location-data-note">عند تحديد موقعك، تُرسل الإحداثيات إلى AlAdhan عبر HTTPS لحساب المواقيت والإمساكية. زاوية القبلة تُحسب على جهازك. <a href="./privacy.html">تفاصيل الخصوصية</a>.</p>
     <div id="prayerTimes" class="prayer-grid">
       <div class="prayer"><small>الفجر</small><b>--:--</b></div>
       <div class="prayer"><small>الشروق</small><b>--:--</b></div>
@@ -84,7 +85,7 @@
     <button data-page="tasbih" class="feature" type="button"><span class="feature-icon">📿</span><b>المسبحة</b><small>عداد يحفظ ذكرك</small></button>
   </div>
   <div class="quote"><span>✦</span><p>اللهم اجعل القرآن ربيع قلوبنا، ونور صدورنا، وجلاء أحزاننا.</p></div>
-  <p class="home-note">المصحف كاملًا يعمل دون إنترنت · بياناتك محفوظة على جهازك فقط.</p>
+  <p class="home-note">المصحف كاملًا يعمل دون إنترنت · موضع القراءة والتفضيلات محفوظة محليًا. عند استخدام الموقع أو البحث عن مدينة تُرسل البيانات اللازمة إلى خدمة المواقيت. <a href="./privacy.html">سياسة الخصوصية</a></p>
 </section>
 
 <section id="quran" class="page">
@@ -210,6 +211,7 @@
         <div id="kaabaMarker" aria-label="الكعبة المشرفة"><img src="./kaaba.svg" alt="صورة الكعبة المشرفة"><small>مكة المكرمة</small></div>
       </div>
     </div>
+    <p class="location-data-note">عند المتابعة، يطلب التطبيق موقعك في المقدّمة فقط، ويرسل الإحداثيات إلى AlAdhan عبر HTTPS لحساب المواقيت. لا يُستخدم الموقع في الخلفية. <a href="./privacy.html">سياسة الخصوصية</a>.</p>
     <div class="qibla-actions">
       <button id="qiblaLocation" class="primary-btn" type="button">تحديد موقعي</button>
       <button id="compassBtn" class="soft-btn" type="button">تفعيل بوصلة الجهاز</button>
@@ -222,7 +224,9 @@
   <div class="page-heading"><button class="back" type="button" aria-label="عودة">→</button><div><small>خصص تجربتك</small><h1>الإعدادات</h1></div></div>
   <div class="settings-list">
     <label class="setting-toggle"><span><b>الوضع الليلي</b><small>ألوان داكنة مريحة للعين ليلًا</small></span><input id="nightModeToggle" type="checkbox"></label>
-    <label>المدينة<input id="cityInput" placeholder="مثال: الجزائر العاصمة"></label>
+    <label>المدينة<input id="cityInput" placeholder="مثال: Algiers"></label>
+    <label>الدولة<input id="countryInput" placeholder="مثال: Algeria"></label>
+    <p class="small-note">عند البحث باسم مدينة، يُرسل اسم المدينة والدولة إلى خدمة AlAdhan لحساب المواقيت وتحديد إحداثيات المدينة. لا يُرسل إلى خادم خاص بالمطوّر.</p>
     <label>طريقة حساب مواقيت الصلاة
       <select id="methodSelect">
         <option value="19">الجزائر</option>
