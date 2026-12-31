@@ -1053,18 +1053,37 @@ $('#saveSettings').addEventListener('click',async()=>{
   const city=$('#cityInput').value.trim();
   const country=$('#countryInput').value.trim();
   if (!city || !country) { toast('أدخل اسم المدينة والدولة'); return; }
+
+  const savedCity=localStorage.getItem('prayerCity')||'';
+  const savedCountry=localStorage.getItem('prayerCountry')||'';
+  const savedCoords=currentCoordinates();
+  const isDeviceLocation=localStorage.getItem('prayerLabel')==='موقعي الحالي'
+    && savedCoords && Number.isFinite(Number(savedCoords.lat)) && Number.isFinite(Number(savedCoords.lon));
+  let place;
+  try {
+    if (isDeviceLocation) {
+      place={lat:Number(savedCoords.lat),lon:Number(savedCoords.lon),label:'موقعي الحالي'};
+    } else if (city===savedCity && country===savedCountry && savedCoords
+      && Number.isFinite(Number(savedCoords.lat)) && Number.isFinite(Number(savedCoords.lon))) {
+      place={lat:Number(savedCoords.lat),lon:Number(savedCoords.lon),label:city+'، '+country};
+    } else {
+      place=await resolveCity(city,country);
+    }
+  } catch (error) {
+    toast(error.message || 'تعذر العثور على المدينة. تحقق من الاسم والدولة أو استخدم تحديد الموقع.');
+    return;
+  }
+
+  prayerLocation={lat:place.lat,lon:place.lon};
+  localStorage.setItem('prayerCoordinates',JSON.stringify(prayerLocation));
   localStorage.setItem('prayerCity',city);
   localStorage.setItem('prayerCountry',country);
+  localStorage.setItem('prayerLabel',place.label);
   localStorage.setItem('prayerMethod',$('#methodSelect').value);
   localStorage.setItem('vibrateEnabled',String($('#vibrateToggle').checked));
-  try {
-    const place=await resolveCity(city,country);
-    prayerLocation={lat:place.lat,lon:place.lon};
-    localStorage.setItem('prayerCoordinates',JSON.stringify(prayerLocation));
-    localStorage.setItem('prayerLabel',place.label);
-    $('#cityLabel').textContent=place.label;
-    await loadPrayerTimes();
-  } catch (error) { toast(error.message || 'لم نعثر على المدينة؛ تحقق من اسم المدينة والدولة'); }
+  $('#cityLabel').textContent=place.label;
+  await loadPrayerTimes();
+
   if ($('#adhanToggle').checked) {
     localStorage.setItem('adhanEnabled','true');
     if (isNative) await schedulePrayerNotifications();
@@ -1412,7 +1431,9 @@ function syncSettingsOnStartup() {
   const saved = parseJSON(localStorage.getItem('prayerCoordinates'), null);
   if (saved) {
     prayerLocation = saved;
-    $('#cityLabel').textContent = localStorage.getItem('prayerLabel') || 'موقعك المحفوظ';
+    const savedLabel = localStorage.getItem('prayerLabel')
+      || [localStorage.getItem('prayerCity') || 'الجزائر العاصمة', localStorage.getItem('prayerCountry') || 'Algeria'].join('، ');
+    $('#cityLabel').textContent = savedLabel;
     loadPrayerTimes();
   } else {
     // Offline-safe fallback: Algiers city-centre coordinates. Users can refine with GPS.
