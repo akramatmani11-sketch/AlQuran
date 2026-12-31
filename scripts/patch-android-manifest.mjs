@@ -20,8 +20,17 @@ for (const permissionName of permissions) {
   }
 }
 
-// Enforce HTTPS-only network traffic for Google Play security compliance
-if (!xml.includes('android:usesCleartextTraffic=')) {
+// Keep app-private reading and preference data out of Android cloud/device backup.
+if (/android:allowBackup="[^"]*"/.test(xml)) {
+  xml = xml.replace(/android:allowBackup="[^"]*"/, 'android:allowBackup="false"');
+} else {
+  xml = xml.replace(/<application\b/, '<application\n        android:allowBackup="false"');
+}
+
+// Enforce HTTPS-only network traffic even if a generated manifest changes its default.
+if (/android:usesCleartextTraffic="[^"]*"/.test(xml)) {
+  xml = xml.replace(/android:usesCleartextTraffic="[^"]*"/, 'android:usesCleartextTraffic="false"');
+} else {
   xml = xml.replace(/<application\b/, '<application\n        android:usesCleartextTraffic="false"');
 }
 
