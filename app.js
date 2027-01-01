@@ -1563,7 +1563,8 @@ function showFirstRunConsent() {
             if(toggle) toggle.checked = false;
             toast('لم يُمنح إذن الإشعارات. يمكنك تفعيله لاحقًا من الإعدادات.');
           } else {
-            toast('تم منح إذن الإشعارات. فعّل أنواع التنبيه من إعدادات التطبيق.');
+            if(prayerDays.length) await schedulePrayerNotifications().catch(()=>{});
+            toast('تم منح إذن الإشعارات. يمكنك ضبط صوت الأذان لكل صلاة من الإعدادات.');
           }
         } catch(error) {
           localStorage.setItem('adhanEnabled','false');
