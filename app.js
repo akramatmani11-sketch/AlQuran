@@ -1498,3 +1498,84 @@ loadDailyAyah();
 syncSettingsOnStartup();
 registerServiceWorker();
 
+
+
+// ---- شاشة الموافقة الأولى والخصوصية والأذونات ----
+const FIRST_RUN_PRIVACY_VERSION = '2027-01-01';
+function showFirstRunConsent() {
+  const saved = localStorage.getItem('alquranPrivacyConsentVersion');
+  if (saved === FIRST_RUN_PRIVACY_VERSION) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .first-run-backdrop{position:fixed;inset:0;z-index:100000;background:rgba(3,20,17,.82);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px;overflow-y:auto}
+    .first-run-card{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--card,#fff);color:var(--text,#18352f);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.32);text-align:right}
+    .first-run-card h2{margin:8px 0 10px;font-size:1.45rem}.first-run-card p{line-height:1.85;color:var(--muted,#64756f);font-size:.94rem}
+    .first-run-mark{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;background:#e7f1ec;color:#075b45;font-size:2rem}
+    .first-run-choice{display:flex;gap:11px;align-items:flex-start;padding:13px;margin:12px 0;border:1px solid var(--line,#dce7e1);border-radius:14px;line-height:1.7}
+    .first-run-choice input{width:20px;height:20px;flex:0 0 20px;margin-top:3px;accent-color:#087653}
+    .first-run-card a{color:#087653;text-decoration:underline;font-weight:700}
+    .first-run-continue{width:100%;border:0;border-radius:14px;padding:14px;background:#075b45;color:white;font:inherit;font-weight:800;font-size:1rem;margin-top:10px}
+    .first-run-continue:disabled{opacity:.45}
+    .first-run-foot{font-size:.78rem!important;margin-bottom:0}
+  `;
+  document.head.append(style);
+  const overlay = htmlNode('div','first-run-backdrop');
+  overlay.id = 'firstRunConsent';
+  const card = htmlNode('section','first-run-card');
+  card.setAttribute('role','dialog');
+  card.setAttribute('aria-modal','true');
+  card.setAttribute('aria-labelledby','firstRunTitle');
+  card.innerHTML = `
+    <div class="first-run-mark" aria-hidden="true">۞</div>
+    <h2 id="firstRunTitle">مرحبًا بك في تطبيق القرآن الكريم</h2>
+    <p>قبل البدء، يرجى الاطلاع على سياسة الخصوصية والموافقة عليها. نوضح لك أدناه الأذونات التي قد يحتاجها التطبيق وكيفية استخدامها.</p>
+    <label class="first-run-choice"><input id="firstRunPrivacyCheck" type="checkbox"><span><strong>أوافق على سياسة الخصوصية</strong><br><a href="./privacy.html" target="_blank" rel="noopener">قراءة سياسة الخصوصية كاملة</a>. لا يمكن متابعة الاستخدام قبل الموافقة.</span></label>
+    <label class="first-run-choice"><input id="firstRunNotificationsCheck" type="checkbox"><span><strong>أريد تفعيل إشعارات الصلاة والأذكار</strong><br>سيطلب Android إذن الإشعارات. يمكنك ترك هذا الخيار دون تحديد وتفعيله لاحقًا من إعدادات التطبيق.</span></label>
+    <p><strong>الموقع:</strong> لا نطلبه الآن. سيظهر طلبه فقط عند اختيار «تحديد موقعي» لحساب المواقيت والقبلة، ويمكنك استخدام المدينة يدويًا بدلًا منه.</p>
+    <p><strong>البوصلة:</strong> تستخدم مستشعر اتجاه الهاتف عند فتح ميزة القبلة، ولا ترسل قراءاته إلى الإنترنت. لا يحتاج التطبيق إلى إذن الكاميرا أو الميكروفون أو جهات الاتصال أو الملفات.</p>
+    <button id="firstRunContinue" class="first-run-continue" type="button" disabled>موافقة ومتابعة إلى التطبيق</button>
+    <p class="first-run-foot">يمكنك تغيير إعدادات الإشعارات لاحقًا. رفض إذن اختياري لا يمنع قراءة المصحف أو استخدام بقية الميزات.</p>
+  `;
+  overlay.append(card);
+  document.body.append(overlay);
+
+  const privacyCheck = card.querySelector('#firstRunPrivacyCheck');
+  const notificationsCheck = card.querySelector('#firstRunNotificationsCheck');
+  const continueButton = card.querySelector('#firstRunContinue');
+  privacyCheck.addEventListener('change',()=>{continueButton.disabled=!privacyCheck.checked;});
+
+  continueButton.addEventListener('click',async()=>{
+    if(!privacyCheck.checked) return;
+    continueButton.disabled = true;
+    continueButton.textContent = 'جارٍ حفظ اختيارك…';
+    localStorage.setItem('alquranPrivacyConsentVersion',FIRST_RUN_PRIVACY_VERSION);
+    localStorage.setItem('alquranPrivacyConsentAt',new Date().toISOString());
+    if(notificationsCheck.checked) {
+      localStorage.setItem('adhanEnabled','true');
+      const toggle = $('#adhanToggle');
+      if(toggle) toggle.checked = true;
+      if(isNative) {
+        try {
+          const permission = await LocalNotifications.requestPermissions();
+          if(permission.display !== 'granted') {
+            localStorage.setItem('adhanEnabled','false');
+            if(toggle) toggle.checked = false;
+            toast('لم يُمنح إذن الإشعارات. يمكنك تفعيله لاحقًا من الإعدادات.');
+          } else {
+            toast('تم منح إذن الإشعارات. فعّل أنواع التنبيه من إعدادات التطبيق.');
+          }
+        } catch(error) {
+          localStorage.setItem('adhanEnabled','false');
+          if(toggle) toggle.checked = false;
+          toast('تعذر طلب إذن الإشعارات؛ يمكنك المحاولة لاحقًا.');
+        }
+      } else {
+        localStorage.setItem('adhanEnabled','false');
+        if(toggle) toggle.checked = false;
+      }
+    }
+    overlay.remove();
+  });
+}
+showFirstRunConsent();
